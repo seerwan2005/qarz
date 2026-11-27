@@ -152,6 +152,7 @@ section{display:grid;gap:.8rem}
 .sheet-wrap{position:fixed;inset:0;z-index:50;background:rgba(8,12,24,.55);display:flex;align-items:flex-end;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px)}
 .sheet{background:var(--surface);color:var(--fg);width:min(100%,34rem);max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px 20px;display:grid;gap:14px}
 @media (min-width:640px){.sheet-wrap{align-items:center}.sheet{border-radius:18px}}
+#sheetEntry,#sheetPay,#sheetSettings,#sheetPrint,#sheetRename{z-index:55}
 .sheet-title{margin:0;font-family:var(--font-display);font-size:1.15rem}
 .field{display:grid;gap:.35rem;border:0;padding:0;margin:0;min-width:0}
 .field label,.field legend{font-size:.88rem;font-weight:600;padding:0}
@@ -307,6 +308,24 @@ section{display:grid;gap:.8rem}
     </form>
   </div>
 
+  <!-- rename person sheet -->
+  <div class="sheet-wrap" id="sheetRename" data-act="backdrop" hidden>
+    <form class="sheet" id="renameForm" role="dialog" aria-modal="true" aria-labelledby="renameTitle" novalidate>
+      <h2 class="sheet-title" id="renameTitle">گۆڕینی ناوی کەس</h2>
+      <p class="sub" id="renameInfo"></p>
+      <div class="field">
+        <label for="rn-name">ناوی نوێ</label>
+        <input type="text" id="rn-name" autocomplete="off" maxlength="80">
+      </div>
+      <p class="sub" id="renameHint" role="status"></p>
+      <p class="err" id="renameErr" role="alert"></p>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">هەڵگرتن</button>
+        <button class="btn" type="button" data-act="close">پاشگەزبوونەوە</button>
+      </div>
+    </form>
+  </div>
+
   <!-- settings sheet -->
   <div class="sheet-wrap" id="sheetSettings" data-act="backdrop" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
@@ -342,6 +361,7 @@ section{display:grid;gap:.8rem}
       <div class="sheet-head">
         <h2 class="sheet-title" id="personTitle"></h2>
         <div class="btnrow" style="flex:0 0 auto">
+          <button class="btn sm" type="button" data-act="rename">گۆڕینی ناو</button>
           <button class="btn sm" type="button" data-act="personpdf">PDF</button>
           <button class="btn sm" type="button" data-act="personadd">+ تۆمار</button>
           <button class="btn sm" type="button" data-act="close">داخستن</button>
@@ -766,7 +786,7 @@ function openSheet(id, focusId){
   $(id).hidden = false;
   var f = $(focusId); if(f) setTimeout(function(){ f.focus(); }, 30);
 }
-var TOP_SHEETS = ['sheetEntry','sheetPay','sheetSettings','sheetPrint'];
+var TOP_SHEETS = ['sheetEntry','sheetPay','sheetSettings','sheetPrint','sheetRename'];
 function anyTopOpen(){ return TOP_SHEETS.some(function(id){ return !$(id).hidden; }); }
 function closeSheets(){
   if(anyTopOpen()){
@@ -898,6 +918,43 @@ function renderPerson(){
   $('personEntries').innerHTML = list.length
     ? list.map(function(e){ return entryHTML(e,'p-'); }).join('')
     : '<div class="empty" style="grid-column:1/-1">هیچ تۆمارێک نییە.</div>';
+}
+
+/* rename a person (all of their records at once) */
+function personCount(name){ return S.entries.filter(function(e){ return sameName(e.name, name); }).length; }
+function openRename(){
+  if(S.demo || !S.personView) return;
+  $('renameInfo').textContent = 'ناوی ئێستا: ' + S.personView + ' · ' + personCount(S.personView) + ' تۆمار. ناوەکە لە هەموو تۆمارەکانی ئەم کەسە دەگۆڕدرێت.';
+  $('rn-name').value = S.personView;
+  $('renameErr').textContent = '';
+  $('renameHint').textContent = '';
+  openSheet('sheetRename','rn-name');
+}
+function renameHint(){
+  var nn = $('rn-name').value.trim(), old = S.personView, h = '';
+  if(nn && old && !sameName(nn, old) && personCount(nn) > 0){
+    h = 'ئەم ناوە پێشتر هەیە (' + personCount(nn) + ' تۆمار). ئەگەر هەڵیبگریت، تۆمارەکان یەکدەگرنەوە و لە یەک حیسابدا دەبن.';
+  }
+  $('renameHint').textContent = h;
+}
+function saveRename(){
+  var old = S.personView, nn = $('rn-name').value.trim();
+  if(!old) return;
+  if(!nn){ $('renameErr').textContent = 'ناوی نوێ بنووسە.'; return; }
+  if(nn === old.trim()){ closeSheets(); return; }
+  var merge = !sameName(nn, old) && personCount(nn) > 0;
+  var now = Date.now();
+  S.entries.forEach(function(e){
+    if(sameName(e.name, old)){ e.name = nn; if(merge) e.modified = now; }
+  });
+  var ok = printKey(old), nk = printKey(nn);
+  if(ok !== nk && S.printed[ok]){
+    if(!S.printed[nk]) S.printed[nk] = S.printed[ok];
+    delete S.printed[ok];
+  }
+  S.personView = nn;
+  persist(); closeSheets(); renderAll();
+  toast(merge ? 'ناوەکە گۆڕدرا و تۆمارەکان یەکگیرانەوە' : 'ناوەکە گۆڕدرا');
 }
 
 /* PDF */
@@ -1145,6 +1202,7 @@ document.addEventListener('click', function(ev){
     case 'tab': S.tab = t.getAttribute('data-tab'); renderAll(); break;
     case 'person': openPerson(t.getAttribute('data-name')); break;
     case 'personpdf': if(S.personView) openPrint(S.personView); break;
+    case 'rename': openRename(); break;
     case 'personadd':
       var pn = S.personView;
       openEntry(null);
@@ -1167,6 +1225,8 @@ document.addEventListener('click', function(ev){
   }
 });
 $('entryForm').addEventListener('submit', function(ev){ ev.preventDefault(); saveEntry(); });
+$('renameForm').addEventListener('submit', function(ev){ ev.preventDefault(); saveRename(); });
+$('rn-name').addEventListener('input', renameHint);
 $('payForm').addEventListener('submit', function(ev){ ev.preventDefault(); savePay(); });
 $('ratesForm').addEventListener('submit', function(ev){ ev.preventDefault(); saveRates(); });
 $('printForm').addEventListener('submit', function(ev){
