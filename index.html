@@ -1146,14 +1146,22 @@ function exportBackup(){
   }catch(e){ toast('داگرتن سەرکەوتوو نەبوو'); }
 }
 async function shareBackup(){
+  var txt = backupText(), done = function(){ lsSet(LS_BK, String(Date.now())); renderBanner(); };
+  if(!navigator.share){ exportBackup(); toast('ناردن لەم ئامێرەدا نییە، فایلەکە دابەزی. لە Files بینێرە'); return; }
+  /* 1: as a .txt file (WhatsApp accepts it); 2: as plain text; 3: download */
   try{
-    var f = new File([backupText()], backupName(), {type:'text/plain'});
+    var f = new File([txt], backupName().replace(/\.json$/, '.txt'), {type:'text/plain'});
     if(navigator.canShare && navigator.canShare({files:[f]})){
       await navigator.share({files:[f], title:'دەفتەری قەرزاران'});
-      lsSet(LS_BK, String(Date.now()));
-      renderBanner();
-    } else { toast('ناردن لەم ئامێرەدا نییە، «داگرتن» بەکاربهێنە'); }
-  }catch(e){ if(!e || e.name !== 'AbortError') toast('ناردن سەرکەوتوو نەبوو'); }
+      done(); return;
+    }
+  }catch(e){ if(e && e.name === 'AbortError') return; }
+  try{
+    await navigator.share({title:'دەفتەری قەرزاران', text:txt});
+    done(); return;
+  }catch(e){ if(e && e.name === 'AbortError') return; }
+  exportBackup();
+  toast('ناردن نەکرا، فایلەکە دابەزی. لە Files بینێرە');
 }
 function readImport(file){
   var msg = $('importMsg');
