@@ -153,6 +153,7 @@ section{display:grid;gap:.8rem}
 .sheet{background:var(--surface);color:var(--fg);width:min(100%,34rem);max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px 20px;display:grid;gap:14px}
 @media (min-width:640px){.sheet-wrap{align-items:center}.sheet{border-radius:18px}}
 #sheetEntry,#sheetPay,#sheetSettings,#sheetPrint,#sheetRename{z-index:55}
+#sheetBackup{z-index:56}
 .sheet-title{margin:0;font-family:var(--font-display);font-size:1.15rem}
 .field{display:grid;gap:.35rem;border:0;padding:0;margin:0;min-width:0}
 .field label,.field legend{font-size:.88rem;font-weight:600;padding:0}
@@ -208,6 +209,14 @@ section{display:grid;gap:.8rem}
   #printRoot thead{display:table-header-group}
 }
 @media (prefers-reduced-motion:no-preference){.btn,.fchip{transition:filter .12s}}
+
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);padding:0;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:#fff;position:relative;overflow:hidden}
+.sw[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:2px}
+.sw-def{color:var(--fg);background:var(--surface-2)}
+.sw-custom{background:conic-gradient(#e11d48,#f59e0b,#16a34a,#0ea5e9,#7c3aed,#e11d48)}
+.sw-custom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0;margin:0}
+.setgroup{display:grid;gap:10px}
 </style>
 
 <div class="shell" id="app" dir="rtl" lang="ckb">
@@ -330,6 +339,21 @@ section{display:grid;gap:.8rem}
   <div class="sheet-wrap" id="sheetSettings" data-act="backdrop" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
       <h2 class="sheet-title" id="setTitle">ڕێکخستنەکان</h2>
+      <div class="setgroup">
+        <h3 class="sec" style="font-size:1rem">زمان</h3>
+        <p class="sub">زمانی هەموو ئەپەکە دەگۆڕێت.</p>
+        <div class="seg" id="langRow" style="grid-auto-flow:row;grid-template-columns:1fr 1fr"></div>
+      </div>
+      <hr class="divider">
+      <div class="setgroup">
+        <h3 class="sec" style="font-size:1rem">ڕووناکی و ڕەنگ</h3>
+        <div class="seg" id="modeRow"></div>
+        <div class="field"><label>ڕەنگی ئەپ</label><div class="swatches" id="accentRow"></div></div>
+        <div class="field"><label>ڕەنگی باکگراوند</label><div class="swatches" id="bgRow"></div></div>
+        <p class="sub">هەڵبژاردنی ڕەنگی باکگراوند، ڕووناکی و تاریکی بە گوێرەی ڕەنگەکە دیاری دەکات.</p>
+        <button class="btn sm" type="button" data-act="themereset">گەڕاندنەوەی ڕەنگە ئاساییەکان</button>
+      </div>
+      <hr class="divider">
       <form id="ratesForm" style="display:grid;gap:12px" novalidate>
         <p class="sub">نرخی گۆڕینەوە تەنها بۆ ئەوەیە کۆی هەموو جۆرەکان بە دۆلار ببینیت. نرخەکان نموونەن، بەپێی نرخی ئەمڕۆ بیانگۆڕە.</p>
         <div class="row2">
@@ -352,6 +376,26 @@ section{display:grid;gap:.8rem}
         <div id="importMsg" class="sub" role="status"></div>
       </div>
       <button class="btn" type="button" data-act="close">داخستن</button>
+    </div>
+  </div>
+
+  <!-- backup location sheet -->
+  <div class="sheet-wrap" id="sheetBackup" data-act="backdrop" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bkTitle">
+      <h2 class="sheet-title" id="bkTitle">نوسخەی یەدەگ لەکوێ هەڵبگرم؟</h2>
+      <div style="display:grid;gap:6px">
+        <button class="btn primary" type="button" data-act="bk_share">هەڵبژاردنی شوێن و ئەپ</button>
+        <p class="sub">پەنجەرەی ئەندرۆید دەکرێتەوە و خۆت هەڵدەبژێریت: Google Drive، Files، WhatsApp یان هەر ئەپێکی تر.</p>
+      </div>
+      <div style="display:grid;gap:6px">
+        <button class="btn" type="button" data-act="bk_dl">هەڵگرتن لە فۆڵدەری Downloads</button>
+        <p class="sub">فایلەکە ڕاستەوخۆ دەچێتە فۆڵدەری Downloadsی ئامێرەکەت.</p>
+      </div>
+      <div style="display:grid;gap:6px" id="bkPickBox">
+        <button class="btn" type="button" data-act="bk_pick">هەڵبژاردنی فۆڵدەر و ناو</button>
+        <p class="sub">لەسەر کۆمپیوتەر دەتوانیت فۆڵدەرەکە هەڵبژێریت.</p>
+      </div>
+      <button class="btn" type="button" data-act="bkclose">داخستن</button>
     </div>
   </div>
 
@@ -433,6 +477,127 @@ function esc(s){
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+/* ---- language ---- */
+var LS_LANG = 'dl_lang', LS_THEME = 'dl_theme';
+var LANGS = {
+  ckb:{dir:'rtl', tag:'ckb', name:'کوردی (سۆرانی)'},
+  ar:{dir:'rtl', tag:'ar', name:'العربية'},
+  en:{dir:'ltr', tag:'en', name:'English'},
+  de:{dir:'ltr', tag:'de', name:'Deutsch'}
+};
+var LANG = 'ckb';
+var I18N = {"ckb":{"bk_old":"نزیکەی {n} ڕۆژە نوسخەی یەدەگت نەگرتووە. تۆمارەکانت تەنها لەسەر ئەم مۆبایلەن، بۆیە نوسخەیەک دابگرە.","bk_never":"هێشتا نوسخەی یەدەگت نەگرتووە. تۆمارەکانت تەنها لەسەر ئەم مۆبایلەن، بۆیە نوسخەیەک دابگرە.","due_over":"دواکەوتووە، {n} ڕۆژ","due_left":"{n} ڕۆژی ماوە","due_on":"دانەوە: {d}","today_line":"ئەمڕۆ: {d}","person_title":"حیسابی {name}","rn_info":"ناوی ئێستا: {name} · {n} تۆمار. ناوەکە لە هەموو تۆمارەکانی ئەم کەسە دەگۆڕدرێت.","rn_hint":"ئەم ناوە پێشتر هەیە ({n} تۆمار). ئەگەر هەڵیبگریت، تۆمارەکان یەکدەگرنەوە و لە یەک حیسابدا دەبن.","pi_none":"هێشتا چاپ نەکراوە، بۆیە هەموو تۆمارەکان دەچن.","pi_nochange":"کۆتا چاپ: {dt}. هیچ گۆڕانکارییەک نییە.","pi_some":"کۆتا چاپ: {dt}. {n} تۆماری نوێ یان گۆڕاو هەیە. دوایین ئەنجام وەک «حیسابی کۆن» دەنووسرێت.","rep_note_p":"فەرقی ئێستا = حیسابی کۆن + گۆڕانکاری. ئەمە کۆی هەموو حیسابی ئەم کەسەیە.","rep_note_all":"فەرقی ئێستا = حیسابی کۆن + گۆڕانکاری. ئەمە کۆی هەموو حیسابی هەموو کەسەکانە.","prev_result_at":"دوایین ئەنجام لە چاپی {dt}","imp_found":"{n} تۆمار دۆزرایەوە. گێڕانەوە هەموو تۆمارەکانی ئێستات دەگۆڕێت.","report_footer":"دروستکراوە لەلایەن ئەپلیکەیشنی دەفتەری قەرزەکان. کە لەلایەن (سیروان برهان) ئامادەکراوە.","toast_pdf":"لە لیستی چاپکەر «Save as PDF» هەڵبژێرە","ns_noshare":"ناردن لەم ئامێرەدا نییە، فایلەکە دابەزی. لە Files بینێرە","ns_failed":"ناردن نەکرا، فایلەکە دابەزی. لە Files بینێرە"},"ar":{"+ تۆمار":"+ سجل","+ تۆماری نوێ":"+ سجل جديد","1 دۆلار = چەند دینار؟":"1 دولار = كم دينار؟","1 یۆرۆ = چەند دۆلار؟":"1 يورو = كم دولار؟","ئەو قەرزاری منە":"هو مدين لي","بڕی دراوە":"المبلغ المدفوع","بڕی پارە":"المبلغ","بۆ گواستنەوەی تۆمارەکان بۆ مۆبایلێکی تر: لێرە نوسخە دابگرە یان بنێرە، پاشان لەو مۆبایلەی تر «گێڕانەوە لە فایل» دابگرە.":"لنقل السجلات إلى هاتف آخر: احفظ نسخة هنا أو أرسلها، ثم اضغط «الاستعادة من ملف» على الهاتف الآخر.","بەروار":"التاريخ","بەرواری دانەوە":"تاريخ السداد","بەرواری قەرز":"تاريخ الدين","بەپێی کەس":"حسب الشخص","تۆمارکردن":"تسجيل","تۆماری نوێ":"سجل جديد","تۆمارەکان":"السجلات","تێبینی گشتی":"ملاحظة عامة","تەنها نوێ و گۆڕاوەکان، دوای کۆتا چاپ":"الجديد والمعدَّل فقط، بعد آخر طباعة","جۆری پارە":"العملة","حیسابی کێ؟":"حساب من؟","داخستن":"إغلاق","داگرتنی نوسخەی یەدەگ":"تنزيل نسخة احتياطية","دراوەتەوەکانیش لەگەڵ بن (کاتێک «هەموو» هەڵبژێردراوە)":"تضمين المسدَّدة أيضًا (عند اختيار «الكل»)","دروستکردنی PDF":"إنشاء PDF","دۆلار · USD":"دولار · USD","دینار · IQD":"دينار · IQD","دەفتەری قەرزاران":"دفتر الديون","زمان":"اللغة","زمانی هەموو ئەپەکە دەگۆڕێت.":"يغيّر لغة التطبيق بالكامل.","شێوازی پیشاندان":"طريقة العرض","فایلی PDF دروست دەکرێت، دەتوانیت دایبگریت و چاپی بکەیت.":"سيتم إنشاء ملف PDF يمكنك حفظه وطباعته.","فایلەکە ڕاستەوخۆ دەچێتە فۆڵدەری Downloadsی ئامێرەکەت.":"يُحفظ الملف مباشرة في مجلد التنزيلات (Downloads) على جهازك.","لەسەر کۆمپیوتەر دەتوانیت فۆڵدەرەکە هەڵبژێریت.":"على الكمبيوتر يمكنك اختيار المجلد.","من قەرزارم":"أنا مدين","ناردنی نوسخە (واتسئاپ، تێلێگرام...)":"إرسال نسخة (واتساب، تيليغرام...)","ناوی نوێ":"الاسم الجديد","ناوی کەس":"اسم الشخص","نرخی گۆڕینەوە تەنها بۆ ئەوەیە کۆی هەموو جۆرەکان بە دۆلار ببینیت. نرخەکان نموونەن، بەپێی نرخی ئەمڕۆ بیانگۆڕە.":"سعر الصرف مخصص فقط لعرض مجموع كل العملات بالدولار. الأسعار أمثلة، فعدّلها حسب سعر اليوم.","نوسخەی یەدەگ":"نسخة احتياطية","نوسخەی یەدەگ لەکوێ هەڵبگرم؟":"أين أحفظ النسخة الاحتياطية؟","هەموو تۆمارەکان":"كل السجلات","هەموو چاپ بکرێت، یان تەنها ئەوەی دوای کۆتا چاپ؟":"طباعة الكل أم ما بعد آخر طباعة فقط؟","هەڵبژاردنی شوێن و ئەپ":"اختيار المكان والتطبيق","هەڵبژاردنی فۆڵدەر و ناو":"اختيار المجلد والاسم","هەڵبژاردنی ڕەنگی باکگراوند، ڕووناکی و تاریکی بە گوێرەی ڕەنگەکە دیاری دەکات.":"اختيار لون الخلفية يحدد الوضع الفاتح أو الداكن تلقائيًا بحسب اللون.","هەڵگرتن":"حفظ","هەڵگرتن لە فۆڵدەری Downloads":"الحفظ في مجلد Downloads","هەڵگرتنی نرخەکان":"حفظ الأسعار","پارە دانەوە":"تسديد دفعة","پاشگەزبوونەوە":"إلغاء","پەنجەرەی ئەندرۆید دەکرێتەوە و خۆت هەڵدەبژێریت: Google Drive، Files، WhatsApp یان هەر ئەپێکی تر.":"تُفتح نافذة أندرويد وتختار بنفسك: Google Drive أو Files أو WhatsApp أو أي تطبيق آخر.","چاپ / PDF":"طباعة / PDF","ڕووناکی و ڕەنگ":"السطوع والألوان","ڕێکخستنەکان":"الإعدادات","ڕەنگی ئەپ":"لون التطبيق","ڕەنگی باکگراوند":"لون الخلفية","کورتەی هەژمار":"ملخص الحساب","کێ قەرزارە؟":"من المدين؟","گۆڕینی ناو":"تغيير الاسم","گۆڕینی ناوی کەس":"تغيير اسم الشخص","گێڕانەوە لە فایل":"الاستعادة من ملف","گەڕان":"بحث","گەڕان بە ناو یان تێبینی...":"ابحث بالاسم أو الملاحظة...","گەڕاندنەوەی ڕەنگە ئاساییەکان":"إعادة الألوان الافتراضية","یۆرۆ · EUR":"يورو · EUR","ئاراستە":"الاتجاه","ئاسایی":"افتراضي","ئەم بڕە لە ماوەی قەرزەکە زیاترە.":"هذا المبلغ أكبر من المتبقي من الدين.","ئەم فایلە خوێندنەوەی نییە.":"لا يمكن قراءة هذا الملف.","ئەم کۆیە نزیکەیییە و بە نرخی ڕێکخستنەکان ژمێردراوە.":"هذا المجموع تقريبي ويُحسب بأسعار الصرف في الإعدادات.","ئەمانە نموونەن بۆ ئەوەی ببینیت ئەپەکە چۆن کار دەکات. هیچیان لە هەژمارەکەتدا نەهەڵگیراون.":"هذه أمثلة لتعرف كيف يعمل التطبيق. لم يُحفظ أي منها في حسابك.","ئەمڕۆ کاتی دانەوەیە":"اليوم موعد السداد","ئەوان قەرزاری منن":"مدينون لي","بارکردن...":"جارٍ التحميل...","بڕ":"المبلغ","بڕی قەرز لە بڕی دراوەتەوە کەمترە.":"مبلغ الدين أقل من المبلغ المسدَّد.","بڕی پارە بە ژمارە بنووسە.":"اكتب المبلغ بالأرقام.","بەروار:":"التاريخ:","بەرواری دانەوە نابێت پێش بەرواری قەرز بێت.":"لا يمكن أن يكون تاريخ السداد قبل تاريخ الدين.","بەرواری دانەوە:":"تاريخ السداد:","بەرواری قەرز:":"تاريخ الدين:","بەڵێ، بیسڕەوە":"نعم، احذفه","تاریک":"داكن","تۆمار سڕایەوە":"تم حذف السجل","تۆمار هەڵگیرا":"تم حفظ السجل","تۆمارکرا: تەواو دراوەتەوە":"سُجّل: تم السداد بالكامل","تۆماری چالاک":"سجلات نشطة","تۆمارەکان گەڕێندرانەوە":"تمت استعادة السجلات","تێبینی":"ملاحظة","تەنها چالاکەکان":"النشطة فقط","تەواو دراوەتەوە":"تم السداد بالكامل","جۆری پارە هەڵبژێرە.":"اختر العملة.","جێگیرکردن":"تأكيد","حیسابی کۆن":"الحساب السابق","خۆکار":"تلقائي","داگرتن سەرکەوتوو نەبوو":"فشل الحفظ","دراوەتەوە":"مسدَّد","دڵنیایت لە سڕینەوە؟":"هل أنت متأكد من الحذف؟","دینار":"دينار","دەستپێبکە بە هەژماری خۆت":"ابدأ بحسابك الخاص","دەستکاری":"تعديل","دەستکاریکردنی تۆمار":"تعديل السجل","سڕینەوە":"حذف","فایلەکە نەخوێنرایەوە.":"تعذّرت قراءة الملف.","فەرق":"الفرق","فەرقی ئێستا":"الفرق الحالي","فەرقی هەموو":"الفرق الإجمالي","قەرزارم":"أنا مدين","قەرزاری منە":"مدين لي","قەرزێک نەمابوو لە کۆتا چاپدا":"لم يكن هناك دين عند آخر طباعة","لە کۆی":"من أصل","لەسەر ئامێر هەڵگیرا":"تم الحفظ على الجهاز","ماوە":"المتبقي","ماوە:":"المتبقي:","مێژووی پارەدانەوە":"سجل الدفعات","ناو":"الاسم","ناوی نوێ بنووسە.":"اكتب الاسم الجديد.","ناوی کەس بنووسە.":"اكتب اسم الشخص.","ناوەکە گۆڕدرا":"تم تغيير الاسم","ناوەکە گۆڕدرا و تۆمارەکان یەکگیرانەوە":"تم تغيير الاسم ودمج السجلات","نرخی گۆڕینەوە:":"سعر الصرف:","نرخەکان هەڵگیران":"تم حفظ الأسعار","نرخەکان گۆڕدران":"تم تغيير الأسعار","نموونە":"مثال","نوسخەی یەدەگ دابەزی":"تم تنزيل النسخة الاحتياطية","نوسخەی یەدەگ هەڵگیرا":"تم حفظ النسخة الاحتياطية","نوێ":"جديد","نەخێر":"لا","هیچ تۆماری نوێ یان گۆڕاو نییە.":"لا توجد سجلات جديدة أو معدَّلة.","هیچ تۆمارێک لەگەڵ ئەم گەڕان و فلتەرە نایەتەوە.":"لا توجد سجلات تطابق هذا البحث والتصفية.","هیچ تۆمارێک نییە.":"لا توجد سجلات.","هیچ تۆمارێکی دروست لەم فایلەدا نەدۆزرایەوە.":"لم يتم العثور على سجلات صالحة في هذا الملف.","هیچ حیسابێک نییە.":"لا يوجد حساب.","هیچ قەرزێک نەماوە":"لا يوجد دين متبقٍ","هیچ قەرزێکی چالاک نییە.":"لا توجد ديون نشطة.","هێشتا هیچ تۆمارێکت نییە. دوگمەی «تۆماری نوێ» دابگرە.":"ليس لديك أي سجل بعد. اضغط زر «سجل جديد».","هەردوو نرخ بە ژمارە بنووسە.":"اكتب السعرين بالأرقام.","هەموو کەس":"كل الأشخاص","هەموو، لەگەڵ دراوەکان":"الكل، مع المسدَّدة","هەڵبژێرە کێ قەرزارە.":"اختر من المدين.","هەڵدەگیرێت...":"جارٍ الحفظ...","هەڵنەگیرا":"لم يُحفظ","هەڵگرتن سەرکەوتوو نەبوو":"فشل الحفظ","هەڵگرتن سەرکەوتوو نەبوو. شوێنی ئامێرەکە پڕە یان وێبگەڕەکە ڕێگە نادات.":"فشل الحفظ. ذاكرة الجهاز ممتلئة أو أن المتصفح لا يسمح بذلك.","هەڵگیرا":"تم الحفظ","پارەدانەوە تۆمار کرا":"تم تسجيل الدفعة","پارەدانەوە:":"دفعة:","پارەدانەوەکە سڕایەوە":"تم حذف الدفعة","چاپکردن لێرە بەردەست نییە":"الطباعة غير متاحة هنا","ڕووناک":"فاتح","ڕەنگی تر":"لون آخر","ژمارەی تۆمار:":"عدد السجلات:","کورتەی حیسابەکە":"ملخص الحساب","کۆی هەموو":"المجموع الكلي","کۆی هەموو بە دۆلار":"المجموع الكلي بالدولار","گۆڕانکاری ئەم لیستە":"تغيير هذه القائمة","گۆڕاو":"معدَّل","یەکسانە":"متعادل","یەکسانە، قەرزی نەماوە":"متعادل، لا يوجد دين","چالاک":"نشط","دواکەوتوو":"متأخر","هەموو":"الكل","دۆلار":"دولار","دیناری عێراقی":"دينار عراقي","یۆرۆ":"يورو","bk_old":"لم تحفظ نسخة احتياطية منذ نحو {n} يومًا. سجلاتك على هذا الهاتف فقط، لذا احفظ نسخة.","bk_never":"لم تحفظ نسخة احتياطية بعد. سجلاتك على هذا الهاتف فقط، لذا احفظ نسخة.","due_over":"متأخر {n} يومًا","due_left":"متبقٍ {n} يومًا","due_on":"السداد: {d}","today_line":"اليوم: {d}","person_title":"حساب {name}","rn_info":"الاسم الحالي: {name} · {n} سجل. سيتغير الاسم في جميع سجلات هذا الشخص.","rn_hint":"هذا الاسم موجود مسبقًا ({n} سجل). إذا حفظته ستُدمج السجلات في حساب واحد.","pi_none":"لم تتم الطباعة بعد، لذا ستُطبع كل السجلات.","pi_nochange":"آخر طباعة: {dt}. لا توجد تغييرات.","pi_some":"آخر طباعة: {dt}. يوجد {n} سجل جديد أو معدَّل. تُكتب آخر نتيجة باسم «الحساب السابق».","rep_note_p":"الفرق الحالي = الحساب السابق + التغيير. هذا مجموع حساب هذا الشخص بالكامل.","rep_note_all":"الفرق الحالي = الحساب السابق + التغيير. هذا مجموع حساب جميع الأشخاص.","prev_result_at":"آخر نتيجة عند طباعة {dt}","imp_found":"تم العثور على {n} سجل. الاستعادة ستستبدل كل سجلاتك الحالية.","report_footer":"أُنشئ بواسطة تطبيق دفتر الديون، من إعداد (سيروان برهان).","toast_pdf":"اختر «Save as PDF» من قائمة الطابعات","ns_noshare":"المشاركة غير متاحة على هذا الجهاز، تم تنزيل الملف. أرسله من Files","ns_failed":"تعذّر الإرسال، تم تنزيل الملف. أرسله من Files"},"en":{"+ تۆمار":"+ Record","+ تۆماری نوێ":"+ New record","1 دۆلار = چەند دینار؟":"1 dollar = how many dinars?","1 یۆرۆ = چەند دۆلار؟":"1 euro = how many dollars?","ئەو قەرزاری منە":"Owes me","بڕی دراوە":"Amount paid","بڕی پارە":"Amount","بۆ گواستنەوەی تۆمارەکان بۆ مۆبایلێکی تر: لێرە نوسخە دابگرە یان بنێرە، پاشان لەو مۆبایلەی تر «گێڕانەوە لە فایل» دابگرە.":"To move your records to another phone: save or send a backup here, then tap “Restore from file” on the other phone.","بەروار":"Date","بەرواری دانەوە":"Due date","بەرواری قەرز":"Loan date","بەپێی کەس":"By person","تۆمارکردن":"Record","تۆماری نوێ":"New record","تۆمارەکان":"Records","تێبینی گشتی":"General note","تەنها نوێ و گۆڕاوەکان، دوای کۆتا چاپ":"Only new and changed, since the last print","جۆری پارە":"Currency","حیسابی کێ؟":"Whose account?","داخستن":"Close","داگرتنی نوسخەی یەدەگ":"Download backup","دراوەتەوەکانیش لەگەڵ بن (کاتێک «هەموو» هەڵبژێردراوە)":"Include paid-back records too (when “All” is selected)","دروستکردنی PDF":"Create PDF","دۆلار · USD":"Dollar · USD","دینار · IQD":"Dinar · IQD","دەفتەری قەرزاران":"Debt Ledger","زمان":"Language","زمانی هەموو ئەپەکە دەگۆڕێت.":"Changes the language of the whole app.","شێوازی پیشاندان":"View","فایلی PDF دروست دەکرێت، دەتوانیت دایبگریت و چاپی بکەیت.":"A PDF file is created that you can save and print.","فایلەکە ڕاستەوخۆ دەچێتە فۆڵدەری Downloadsی ئامێرەکەت.":"The file goes straight to the Downloads folder on your device.","لەسەر کۆمپیوتەر دەتوانیت فۆڵدەرەکە هەڵبژێریت.":"On a computer you can choose the folder.","من قەرزارم":"I owe","ناردنی نوسخە (واتسئاپ، تێلێگرام...)":"Send backup (WhatsApp, Telegram…)","ناوی نوێ":"New name","ناوی کەس":"Person’s name","نرخی گۆڕینەوە تەنها بۆ ئەوەیە کۆی هەموو جۆرەکان بە دۆلار ببینیت. نرخەکان نموونەن، بەپێی نرخی ئەمڕۆ بیانگۆڕە.":"Exchange rates are only used to show the total of all currencies in dollars. The rates are examples; change them to today’s rates.","نوسخەی یەدەگ":"Backup","نوسخەی یەدەگ لەکوێ هەڵبگرم؟":"Where should I save the backup?","هەموو تۆمارەکان":"All records","هەموو چاپ بکرێت، یان تەنها ئەوەی دوای کۆتا چاپ؟":"Print everything, or only what came after the last print?","هەڵبژاردنی شوێن و ئەپ":"Choose location and app","هەڵبژاردنی فۆڵدەر و ناو":"Choose folder and name","هەڵبژاردنی ڕەنگی باکگراوند، ڕووناکی و تاریکی بە گوێرەی ڕەنگەکە دیاری دەکات.":"Choosing a background colour sets light or dark automatically to match it.","هەڵگرتن":"Save","هەڵگرتن لە فۆڵدەری Downloads":"Save to the Downloads folder","هەڵگرتنی نرخەکان":"Save rates","پارە دانەوە":"Pay back","پاشگەزبوونەوە":"Cancel","پەنجەرەی ئەندرۆید دەکرێتەوە و خۆت هەڵدەبژێریت: Google Drive، Files، WhatsApp یان هەر ئەپێکی تر.":"The Android share window opens and you choose: Google Drive, Files, WhatsApp or any other app.","چاپ / PDF":"Print / PDF","ڕووناکی و ڕەنگ":"Light and colour","ڕێکخستنەکان":"Settings","ڕەنگی ئەپ":"App colour","ڕەنگی باکگراوند":"Background colour","کورتەی هەژمار":"Account summary","کێ قەرزارە؟":"Who owes?","گۆڕینی ناو":"Rename","گۆڕینی ناوی کەس":"Rename person","گێڕانەوە لە فایل":"Restore from file","گەڕان":"Search","گەڕان بە ناو یان تێبینی...":"Search by name or note…","گەڕاندنەوەی ڕەنگە ئاساییەکان":"Reset colours to default","یۆرۆ · EUR":"Euro · EUR","ئاراستە":"Direction","ئاسایی":"Default","ئەم بڕە لە ماوەی قەرزەکە زیاترە.":"This amount is more than what is left of the debt.","ئەم فایلە خوێندنەوەی نییە.":"This file cannot be read.","ئەم کۆیە نزیکەیییە و بە نرخی ڕێکخستنەکان ژمێردراوە.":"This total is approximate and is calculated with the rates in Settings.","ئەمانە نموونەن بۆ ئەوەی ببینیت ئەپەکە چۆن کار دەکات. هیچیان لە هەژمارەکەتدا نەهەڵگیراون.":"These are examples so you can see how the app works. None of them are saved in your account.","ئەمڕۆ کاتی دانەوەیە":"Due today","ئەوان قەرزاری منن":"They owe me","بارکردن...":"Loading…","بڕ":"Amount","بڕی قەرز لە بڕی دراوەتەوە کەمترە.":"The debt amount is less than the amount already paid back.","بڕی پارە بە ژمارە بنووسە.":"Enter the amount as a number.","بەروار:":"Date:","بەرواری دانەوە نابێت پێش بەرواری قەرز بێت.":"The due date cannot be before the loan date.","بەرواری دانەوە:":"Due date:","بەرواری قەرز:":"Loan date:","بەڵێ، بیسڕەوە":"Yes, delete it","تاریک":"Dark","تۆمار سڕایەوە":"Record deleted","تۆمار هەڵگیرا":"Record saved","تۆمارکرا: تەواو دراوەتەوە":"Recorded: fully paid back","تۆماری چالاک":"active records","تۆمارەکان گەڕێندرانەوە":"Records restored","تێبینی":"Note","تەنها چالاکەکان":"Active only","تەواو دراوەتەوە":"Fully paid back","جۆری پارە هەڵبژێرە.":"Choose a currency.","جێگیرکردن":"Apply","حیسابی کۆن":"Previous balance","خۆکار":"Auto","داگرتن سەرکەوتوو نەبوو":"Saving failed","دراوەتەوە":"Paid back","دڵنیایت لە سڕینەوە؟":"Are you sure you want to delete?","دینار":"dinars","دەستپێبکە بە هەژماری خۆت":"Start your own ledger","دەستکاری":"Edit","دەستکاریکردنی تۆمار":"Edit record","سڕینەوە":"Delete","فایلەکە نەخوێنرایەوە.":"The file could not be read.","فەرق":"Difference","فەرقی ئێستا":"Current difference","فەرقی هەموو":"Total difference","قەرزارم":"I owe","قەرزاری منە":"Owes me","قەرزێک نەمابوو لە کۆتا چاپدا":"No debt was left at the last print","لە کۆی":"of","لەسەر ئامێر هەڵگیرا":"Saved on device","ماوە":"Remaining","ماوە:":"Remaining:","مێژووی پارەدانەوە":"Payment history","ناو":"Name","ناوی نوێ بنووسە.":"Enter the new name.","ناوی کەس بنووسە.":"Enter the person’s name.","ناوەکە گۆڕدرا":"Name changed","ناوەکە گۆڕدرا و تۆمارەکان یەکگیرانەوە":"Name changed and records merged","نرخی گۆڕینەوە:":"Exchange rate:","نرخەکان هەڵگیران":"Rates saved","نرخەکان گۆڕدران":"Rates changed","نموونە":"sample","نوسخەی یەدەگ دابەزی":"Backup downloaded","نوسخەی یەدەگ هەڵگیرا":"Backup saved","نوێ":"New","نەخێر":"No","هیچ تۆماری نوێ یان گۆڕاو نییە.":"No new or changed records.","هیچ تۆمارێک لەگەڵ ئەم گەڕان و فلتەرە نایەتەوە.":"No records match this search and filter.","هیچ تۆمارێک نییە.":"No records.","هیچ تۆمارێکی دروست لەم فایلەدا نەدۆزرایەوە.":"No valid records were found in this file.","هیچ حیسابێک نییە.":"No balance.","هیچ قەرزێک نەماوە":"No debt left","هیچ قەرزێکی چالاک نییە.":"No active debts.","هێشتا هیچ تۆمارێکت نییە. دوگمەی «تۆماری نوێ» دابگرە.":"You have no records yet. Tap “New record”.","هەردوو نرخ بە ژمارە بنووسە.":"Enter both rates as numbers.","هەموو کەس":"Everyone","هەموو، لەگەڵ دراوەکان":"All, including paid back","هەڵبژێرە کێ قەرزارە.":"Choose who owes.","هەڵدەگیرێت...":"Saving…","هەڵنەگیرا":"Not saved","هەڵگرتن سەرکەوتوو نەبوو":"Saving failed","هەڵگرتن سەرکەوتوو نەبوو. شوێنی ئامێرەکە پڕە یان وێبگەڕەکە ڕێگە نادات.":"Saving failed. The device storage is full or the browser does not allow it.","هەڵگیرا":"Saved","پارەدانەوە تۆمار کرا":"Payment recorded","پارەدانەوە:":"Payment:","پارەدانەوەکە سڕایەوە":"Payment deleted","چاپکردن لێرە بەردەست نییە":"Printing is not available here","ڕووناک":"Light","ڕەنگی تر":"Other colour","ژمارەی تۆمار:":"Number of records:","کورتەی حیسابەکە":"Account summary","کۆی هەموو":"Grand total","کۆی هەموو بە دۆلار":"Grand total in dollars","گۆڕانکاری ئەم لیستە":"Change in this list","گۆڕاو":"Changed","یەکسانە":"Even","یەکسانە، قەرزی نەماوە":"Even, no debt left","چالاک":"Active","دواکەوتوو":"Overdue","هەموو":"All","دۆلار":"Dollar","دیناری عێراقی":"Iraqi dinar","یۆرۆ":"Euro","bk_old":"You have not made a backup for about {n} days. Your records are only on this phone, so please save a backup.","bk_never":"You have not made a backup yet. Your records are only on this phone, so please save a backup.","due_over":"Overdue by {n} days","due_left":"{n} days left","due_on":"Due: {d}","today_line":"Today: {d}","person_title":"Account: {name}","rn_info":"Current name: {name} · {n} records. The name will change in all of this person’s records.","rn_hint":"This name already exists ({n} records). If you save it, the records will be merged into one account.","pi_none":"Not printed yet, so all records will be included.","pi_nochange":"Last print: {dt}. No changes.","pi_some":"Last print: {dt}. {n} new or changed records. The last result is written as “Previous balance”.","rep_note_p":"Current difference = previous balance + change. This is the total of this person’s whole account.","rep_note_all":"Current difference = previous balance + change. This is the total of everyone’s accounts.","prev_result_at":"Last result at the print of {dt}","imp_found":"{n} records found. Restoring will replace all your current records.","report_footer":"Generated by the Debt Ledger app, prepared by (Seerwan Burhan).","toast_pdf":"Choose “Save as PDF” in the printer list","ns_noshare":"Sharing is not available on this device; the file was downloaded. Send it from Files","ns_failed":"Sending failed; the file was downloaded. Send it from Files"},"de":{"+ تۆمار":"+ Eintrag","+ تۆماری نوێ":"+ Neuer Eintrag","1 دۆلار = چەند دینار؟":"1 Dollar = wie viele Dinar?","1 یۆرۆ = چەند دۆلار؟":"1 Euro = wie viele Dollar?","ئەو قەرزاری منە":"Schuldet mir","بڕی دراوە":"Gezahlter Betrag","بڕی پارە":"Betrag","بۆ گواستنەوەی تۆمارەکان بۆ مۆبایلێکی تر: لێرە نوسخە دابگرە یان بنێرە، پاشان لەو مۆبایلەی تر «گێڕانەوە لە فایل» دابگرە.":"Um deine Einträge auf ein anderes Handy zu übertragen: Sichere oder sende hier eine Sicherung und tippe dann auf dem anderen Handy auf „Aus Datei wiederherstellen“.","بەروار":"Datum","بەرواری دانەوە":"Fälligkeitsdatum","بەرواری قەرز":"Datum der Schuld","بەپێی کەس":"Nach Person","تۆمارکردن":"Buchen","تۆماری نوێ":"Neuer Eintrag","تۆمارەکان":"Einträge","تێبینی گشتی":"Allgemeine Notiz","تەنها نوێ و گۆڕاوەکان، دوای کۆتا چاپ":"Nur Neues und Geändertes seit dem letzten Druck","جۆری پارە":"Währung","حیسابی کێ؟":"Wessen Konto?","داخستن":"Schließen","داگرتنی نوسخەی یەدەگ":"Sicherung herunterladen","دراوەتەوەکانیش لەگەڵ بن (کاتێک «هەموو» هەڵبژێردراوە)":"Auch zurückgezahlte einbeziehen (wenn „Alle“ gewählt ist)","دروستکردنی PDF":"PDF erstellen","دۆلار · USD":"Dollar · USD","دینار · IQD":"Dinar · IQD","دەفتەری قەرزاران":"Schuldenbuch","زمان":"Sprache","زمانی هەموو ئەپەکە دەگۆڕێت.":"Ändert die Sprache der gesamten App.","شێوازی پیشاندان":"Ansicht","فایلی PDF دروست دەکرێت، دەتوانیت دایبگریت و چاپی بکەیت.":"Es wird eine PDF-Datei erstellt, die du speichern und drucken kannst.","فایلەکە ڕاستەوخۆ دەچێتە فۆڵدەری Downloadsی ئامێرەکەت.":"Die Datei landet direkt im Ordner „Downloads“ deines Geräts.","لەسەر کۆمپیوتەر دەتوانیت فۆڵدەرەکە هەڵبژێریت.":"Am Computer kannst du den Ordner auswählen.","من قەرزارم":"Ich schulde","ناردنی نوسخە (واتسئاپ، تێلێگرام...)":"Sicherung senden (WhatsApp, Telegram …)","ناوی نوێ":"Neuer Name","ناوی کەس":"Name der Person","نرخی گۆڕینەوە تەنها بۆ ئەوەیە کۆی هەموو جۆرەکان بە دۆلار ببینیت. نرخەکان نموونەن، بەپێی نرخی ئەمڕۆ بیانگۆڕە.":"Die Wechselkurse dienen nur dazu, die Summe aller Währungen in Dollar anzuzeigen. Die Kurse sind Beispiele – passe sie an den heutigen Kurs an.","نوسخەی یەدەگ":"Sicherung","نوسخەی یەدەگ لەکوێ هەڵبگرم؟":"Wo soll die Sicherung gespeichert werden?","هەموو تۆمارەکان":"Alle Einträge","هەموو چاپ بکرێت، یان تەنها ئەوەی دوای کۆتا چاپ؟":"Alles drucken oder nur, was seit dem letzten Druck hinzukam?","هەڵبژاردنی شوێن و ئەپ":"Ort und App wählen","هەڵبژاردنی فۆڵدەر و ناو":"Ordner und Namen wählen","هەڵبژاردنی ڕەنگی باکگراوند، ڕووناکی و تاریکی بە گوێرەی ڕەنگەکە دیاری دەکات.":"Die Wahl der Hintergrundfarbe legt je nach Farbe automatisch hell oder dunkel fest.","هەڵگرتن":"Speichern","هەڵگرتن لە فۆڵدەری Downloads":"Im Ordner „Downloads“ speichern","هەڵگرتنی نرخەکان":"Kurse speichern","پارە دانەوە":"Zurückzahlen","پاشگەزبوونەوە":"Abbrechen","پەنجەرەی ئەندرۆید دەکرێتەوە و خۆت هەڵدەبژێریت: Google Drive، Files، WhatsApp یان هەر ئەپێکی تر.":"Das Android-Fenster öffnet sich und du wählst selbst: Google Drive, Files, WhatsApp oder eine andere App.","چاپ / PDF":"Drucken / PDF","ڕووناکی و ڕەنگ":"Hell/Dunkel und Farben","ڕێکخستنەکان":"Einstellungen","ڕەنگی ئەپ":"App-Farbe","ڕەنگی باکگراوند":"Hintergrundfarbe","کورتەی هەژمار":"Kontoübersicht","کێ قەرزارە؟":"Wer schuldet?","گۆڕینی ناو":"Umbenennen","گۆڕینی ناوی کەس":"Person umbenennen","گێڕانەوە لە فایل":"Aus Datei wiederherstellen","گەڕان":"Suchen","گەڕان بە ناو یان تێبینی...":"Nach Name oder Notiz suchen …","گەڕاندنەوەی ڕەنگە ئاساییەکان":"Standardfarben wiederherstellen","یۆرۆ · EUR":"Euro · EUR","ئاراستە":"Richtung","ئاسایی":"Standard","ئەم بڕە لە ماوەی قەرزەکە زیاترە.":"Dieser Betrag ist höher als der Restbetrag der Schuld.","ئەم فایلە خوێندنەوەی نییە.":"Diese Datei kann nicht gelesen werden.","ئەم کۆیە نزیکەیییە و بە نرخی ڕێکخستنەکان ژمێردراوە.":"Diese Summe ist ungefähr und wird mit den Kursen aus den Einstellungen berechnet.","ئەمانە نموونەن بۆ ئەوەی ببینیت ئەپەکە چۆن کار دەکات. هیچیان لە هەژمارەکەتدا نەهەڵگیراون.":"Das sind Beispiele, damit du siehst, wie die App funktioniert. Nichts davon wird gespeichert.","ئەمڕۆ کاتی دانەوەیە":"Heute fällig","ئەوان قەرزاری منن":"Sie schulden mir","بارکردن...":"Wird geladen …","بڕ":"Betrag","بڕی قەرز لە بڕی دراوەتەوە کەمترە.":"Der Schuldbetrag ist kleiner als der bereits zurückgezahlte Betrag.","بڕی پارە بە ژمارە بنووسە.":"Gib den Betrag als Zahl ein.","بەروار:":"Datum:","بەرواری دانەوە نابێت پێش بەرواری قەرز بێت.":"Das Fälligkeitsdatum darf nicht vor dem Datum der Schuld liegen.","بەرواری دانەوە:":"Fällig am:","بەرواری قەرز:":"Datum der Schuld:","بەڵێ، بیسڕەوە":"Ja, löschen","تاریک":"Dunkel","تۆمار سڕایەوە":"Eintrag gelöscht","تۆمار هەڵگیرا":"Eintrag gespeichert","تۆمارکرا: تەواو دراوەتەوە":"Verbucht: vollständig zurückgezahlt","تۆماری چالاک":"aktive Einträge","تۆمارەکان گەڕێندرانەوە":"Einträge wiederhergestellt","تێبینی":"Notiz","تەنها چالاکەکان":"Nur aktive","تەواو دراوەتەوە":"Vollständig zurückgezahlt","جۆری پارە هەڵبژێرە.":"Wähle eine Währung.","جێگیرکردن":"Übernehmen","حیسابی کۆن":"Vorheriger Saldo","خۆکار":"Automatisch","داگرتن سەرکەوتوو نەبوو":"Speichern fehlgeschlagen","دراوەتەوە":"Zurückgezahlt","دڵنیایت لە سڕینەوە؟":"Wirklich löschen?","دینار":"Dinar","دەستپێبکە بە هەژماری خۆت":"Starte dein eigenes Buch","دەستکاری":"Bearbeiten","دەستکاریکردنی تۆمار":"Eintrag bearbeiten","سڕینەوە":"Löschen","فایلەکە نەخوێنرایەوە.":"Die Datei konnte nicht gelesen werden.","فەرق":"Differenz","فەرقی ئێستا":"Aktuelle Differenz","فەرقی هەموو":"Gesamtdifferenz","قەرزارم":"Ich schulde","قەرزاری منە":"Schuldet mir","قەرزێک نەمابوو لە کۆتا چاپدا":"Beim letzten Druck war keine Schuld offen","لە کۆی":"von","لەسەر ئامێر هەڵگیرا":"Auf dem Gerät gespeichert","ماوە":"Offen","ماوە:":"Offen:","مێژووی پارەدانەوە":"Zahlungsverlauf","ناو":"Name","ناوی نوێ بنووسە.":"Gib den neuen Namen ein.","ناوی کەس بنووسە.":"Gib den Namen der Person ein.","ناوەکە گۆڕدرا":"Name geändert","ناوەکە گۆڕدرا و تۆمارەکان یەکگیرانەوە":"Name geändert und Einträge zusammengeführt","نرخی گۆڕینەوە:":"Wechselkurs:","نرخەکان هەڵگیران":"Kurse gespeichert","نرخەکان گۆڕدران":"Kurse geändert","نموونە":"Beispiel","نوسخەی یەدەگ دابەزی":"Sicherung heruntergeladen","نوسخەی یەدەگ هەڵگیرا":"Sicherung gespeichert","نوێ":"Neu","نەخێر":"Nein","هیچ تۆماری نوێ یان گۆڕاو نییە.":"Keine neuen oder geänderten Einträge.","هیچ تۆمارێک لەگەڵ ئەم گەڕان و فلتەرە نایەتەوە.":"Keine Einträge passen zu dieser Suche und diesem Filter.","هیچ تۆمارێک نییە.":"Keine Einträge.","هیچ تۆمارێکی دروست لەم فایلەدا نەدۆزرایەوە.":"In dieser Datei wurden keine gültigen Einträge gefunden.","هیچ حیسابێک نییە.":"Kein Saldo.","هیچ قەرزێک نەماوە":"Keine Schulden mehr","هیچ قەرزێکی چالاک نییە.":"Keine aktiven Schulden.","هێشتا هیچ تۆمارێکت نییە. دوگمەی «تۆماری نوێ» دابگرە.":"Du hast noch keine Einträge. Tippe auf „Neuer Eintrag“.","هەردوو نرخ بە ژمارە بنووسە.":"Gib beide Kurse als Zahlen ein.","هەموو کەس":"Alle Personen","هەموو، لەگەڵ دراوەکان":"Alle, auch zurückgezahlte","هەڵبژێرە کێ قەرزارە.":"Wähle, wer schuldet.","هەڵدەگیرێت...":"Wird gespeichert …","هەڵنەگیرا":"Nicht gespeichert","هەڵگرتن سەرکەوتوو نەبوو":"Speichern fehlgeschlagen","هەڵگرتن سەرکەوتوو نەبوو. شوێنی ئامێرەکە پڕە یان وێبگەڕەکە ڕێگە نادات.":"Speichern fehlgeschlagen. Der Gerätespeicher ist voll oder der Browser erlaubt es nicht.","هەڵگیرا":"Gespeichert","پارەدانەوە تۆمار کرا":"Zahlung erfasst","پارەدانەوە:":"Zahlung:","پارەدانەوەکە سڕایەوە":"Zahlung gelöscht","چاپکردن لێرە بەردەست نییە":"Drucken ist hier nicht verfügbar","ڕووناک":"Hell","ڕەنگی تر":"Andere Farbe","ژمارەی تۆمار:":"Anzahl der Einträge:","کورتەی حیسابەکە":"Kontoübersicht","کۆی هەموو":"Gesamtsumme","کۆی هەموو بە دۆلار":"Gesamtsumme in Dollar","گۆڕانکاری ئەم لیستە":"Änderung in dieser Liste","گۆڕاو":"Geändert","یەکسانە":"Ausgeglichen","یەکسانە، قەرزی نەماوە":"Ausgeglichen, keine Schulden","چالاک":"Aktiv","دواکەوتوو":"Überfällig","هەموو":"Alle","دۆلار":"Dollar","دیناری عێراقی":"Irakischer Dinar","یۆرۆ":"Euro","bk_old":"Seit etwa {n} Tagen hast du keine Sicherung erstellt. Deine Einträge sind nur auf diesem Handy – bitte erstelle eine Sicherung.","bk_never":"Du hast noch keine Sicherung erstellt. Deine Einträge sind nur auf diesem Handy – bitte erstelle eine Sicherung.","due_over":"{n} Tage überfällig","due_left":"Noch {n} Tage","due_on":"Fällig: {d}","today_line":"Heute: {d}","person_title":"Konto: {name}","rn_info":"Aktueller Name: {name} · {n} Einträge. Der Name wird in allen Einträgen dieser Person geändert.","rn_hint":"Diesen Namen gibt es schon ({n} Einträge). Wenn du speicherst, werden die Einträge zu einem Konto zusammengeführt.","pi_none":"Noch nicht gedruckt, daher werden alle Einträge aufgenommen.","pi_nochange":"Letzter Druck: {dt}. Keine Änderungen.","pi_some":"Letzter Druck: {dt}. {n} neue oder geänderte Einträge. Das letzte Ergebnis wird als „Vorheriger Saldo“ ausgewiesen.","rep_note_p":"Aktuelle Differenz = vorheriger Saldo + Änderung. Das ist die Summe des gesamten Kontos dieser Person.","rep_note_all":"Aktuelle Differenz = vorheriger Saldo + Änderung. Das ist die Summe aller Konten aller Personen.","prev_result_at":"Letztes Ergebnis beim Druck vom {dt}","imp_found":"{n} Einträge gefunden. Das Wiederherstellen ersetzt alle aktuellen Einträge.","report_footer":"Erstellt mit der App „Schuldenbuch“, vorbereitet von (Seerwan Burhan).","toast_pdf":"Wähle in der Druckerliste „Als PDF speichern“ (Save as PDF)","ns_noshare":"Teilen ist auf diesem Gerät nicht möglich, die Datei wurde heruntergeladen. Sende sie aus Files","ns_failed":"Senden fehlgeschlagen, die Datei wurde heruntergeladen. Sende sie aus Files"}};
+function t(k, p){
+  var d = I18N[LANG], v = (d && d[k] != null) ? d[k] : k;
+  if(p) v = v.replace(/\{(\w+)\}/g, function(m, n){ return p[n] != null ? p[n] : m; });
+  return v;
+}
+var STATIC_SKIP = {summary:1, entries:1, peopleView:1, chips:1, personCards:1, personEntries:1, banner:1, printRoot:1, langRow:1, modeRow:1, accentRow:1, bgRow:1, toast:1, status:1, todayLine:1};
+var AR_RE = /[\u0600-\u06FF]/;
+function normWS(x){ return x.replace(/\s+/g,' ').trim(); }
+function walkStatic(n){
+  if(n.nodeType === 3){
+    if(n.__k === undefined){
+      var v = n.nodeValue;
+      n.__k = AR_RE.test(v) ? normWS(v) : null;
+      if(n.__k){ n.__lead = /^\s/.test(v) ? ' ' : ''; n.__trail = /\s$/.test(v) ? ' ' : ''; }
+    }
+    if(n.__k) n.nodeValue = n.__lead + t(n.__k) + n.__trail;
+    return;
+  }
+  if(n.nodeType !== 1) return;
+  if(n.tagName === 'SCRIPT' || n.tagName === 'STYLE') return;
+  if(n.id && STATIC_SKIP[n.id]) return;
+  ['placeholder','aria-label','title'].forEach(function(a){
+    if(!n.hasAttribute(a)) return;
+    n.__a = n.__a || {};
+    if(n.__a[a] === undefined) n.__a[a] = AR_RE.test(n.getAttribute(a)) ? normWS(n.getAttribute(a)) : null;
+    if(n.__a[a]) n.setAttribute(a, t(n.__a[a]));
+  });
+  for(var c = n.firstChild; c; c = c.nextSibling) walkStatic(c);
+}
+function applyLang(l, save){
+  if(!LANGS[l]) l = 'ckb';
+  LANG = l;
+  if(save) lsSet(LS_LANG, l);
+  var L = LANGS[l], r = document.documentElement, app = $('app');
+  r.setAttribute('lang', L.tag); r.setAttribute('dir', L.dir);
+  app.setAttribute('lang', L.tag); app.setAttribute('dir', L.dir);
+  walkStatic(app);
+  document.title = t('دەفتەری قەرزاران');
+}
+
+/* ---- theme ---- */
+var THEME = {mode:'auto', accent:'', bg:''};
+var ACCENTS = ['', '#0E7490', '#17744A', '#B45309', '#9D174D', '#6D28D9', '#B3262F', '#334155'];
+var BGS = ['', '#F7F3EA', '#EAF3EE', '#EAF1F8', '#000000', '#1A1A1A', '#10201A', '#1B1530'];
+var HEX_RE = /^#[0-9a-fA-F]{6}$/;
+function loadTheme(){
+  try{
+    var o = JSON.parse(lsGet(LS_THEME) || 'null');
+    if(o){
+      THEME.mode = (o.mode === 'light' || o.mode === 'dark') ? o.mode : 'auto';
+      THEME.accent = HEX_RE.test(o.accent || '') ? o.accent : '';
+      THEME.bg = HEX_RE.test(o.bg || '') ? o.bg : '';
+    }
+  }catch(e){}
+}
+function saveTheme(){ lsSet(LS_THEME, JSON.stringify(THEME)); }
+function hexRGB(h){ h = h.replace('#',''); return [parseInt(h.substr(0,2),16), parseInt(h.substr(2,2),16), parseInt(h.substr(4,2),16)]; }
+function toHex(a){ return '#' + a.map(function(v){ v = Math.max(0, Math.min(255, Math.round(v))); return (v<16?'0':'') + v.toString(16); }).join(''); }
+function mixc(a, b, w){ var x = hexRGB(a), y = hexRGB(b); return toHex([0,1,2].map(function(i){ return x[i]*(1-w) + y[i]*w; })); }
+function lum(h){
+  var c = hexRGB(h).map(function(v){ v /= 255; return v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); });
+  return 0.2126*c[0] + 0.7152*c[1] + 0.0722*c[2];
+}
+function applyTheme(){
+  var r = document.documentElement, st = r.style, dark, surf;
+  ['--bg','--surface','--surface-2','--fg','--fg-muted','--line','--accent','--on-accent','--accent-soft'].forEach(function(v){ st.removeProperty(v); });
+  if(THEME.bg){ dark = lum(THEME.bg) < 0.25; r.setAttribute('data-theme', dark ? 'dark' : 'light'); }
+  else if(THEME.mode === 'auto'){ r.removeAttribute('data-theme'); dark = !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); }
+  else { r.setAttribute('data-theme', THEME.mode); dark = THEME.mode === 'dark'; }
+  surf = dark ? '#161B2E' : '#FFFFFF';
+  if(THEME.bg){
+    var b = THEME.bg;
+    surf = dark ? mixc(b,'#ffffff',.07) : mixc(b,'#ffffff',.65);
+    st.setProperty('--bg', b);
+    st.setProperty('--surface', surf);
+    st.setProperty('--surface-2', dark ? mixc(b,'#ffffff',.13) : mixc(b,'#000000',.06));
+    st.setProperty('--line', dark ? mixc(b,'#ffffff',.2) : mixc(b,'#000000',.14));
+    st.setProperty('--fg', dark ? '#E8ECF7' : '#131A2E');
+    st.setProperty('--fg-muted', dark ? '#9AA5C3' : '#566079');
+  }
+  if(THEME.accent){
+    var a = THEME.accent;
+    if(dark && lum(a) < 0.12) a = mixc(a,'#ffffff',.5);
+    if(!dark && lum(a) > 0.6) a = mixc(a,'#000000',.35);
+    st.setProperty('--accent', a);
+    st.setProperty('--on-accent', lum(a) > 0.45 ? '#0E1220' : '#FFFFFF');
+    st.setProperty('--accent-soft', mixc(a, surf, dark ? .78 : .86));
+  }
+  var m = document.querySelector('meta[name="theme-color"]');
+  if(m) m.setAttribute('content', THEME.accent || '#2F4BA8');
+}
+function swatch(act, c, cur){
+  var on = (c === cur);
+  if(c === '') return '<button type="button" class="sw sw-def" data-act="' + act + '" data-c="" aria-pressed="' + on + '" aria-label="' + esc(t('ئاسایی')) + '">↺</button>';
+  return '<button type="button" class="sw" data-act="' + act + '" data-c="' + c + '" style="background:' + c + '" aria-pressed="' + on + '" aria-label="' + c + '"></button>';
+}
+function renderSettingsExtra(){
+  $('langRow').innerHTML = Object.keys(LANGS).map(function(k){
+    return '<label><input type="radio" name="lang" value="' + k + '"' + (k === LANG ? ' checked' : '') + '><span>' + esc(LANGS[k].name) + '</span></label>';
+  }).join('');
+  var modes = [['auto', t('خۆکار')], ['light', t('ڕووناک')], ['dark', t('تاریک')]], cm = THEME.bg ? '' : THEME.mode;
+  $('modeRow').innerHTML = modes.map(function(m){
+    return '<label><input type="radio" name="mode" value="' + m[0] + '"' + (m[0] === cm ? ' checked' : '') + '><span>' + esc(m[1]) + '</span></label>';
+  }).join('');
+  var ac = !!(THEME.accent && ACCENTS.indexOf(THEME.accent) < 0), bc = !!(THEME.bg && BGS.indexOf(THEME.bg) < 0);
+  $('accentRow').innerHTML = ACCENTS.map(function(c){ return swatch('accent', c, THEME.accent); }).join('') +
+    '<label class="sw sw-custom" aria-pressed="' + ac + '"><input type="color" id="accentCustom" value="' + (THEME.accent || '#2F4BA8') + '" aria-label="' + esc(t('ڕەنگی تر')) + '"></label>';
+  $('bgRow').innerHTML = BGS.map(function(c){ return swatch('bgc', c, THEME.bg); }).join('') +
+    '<label class="sw sw-custom" aria-pressed="' + bc + '"><input type="color" id="bgCustom" value="' + (THEME.bg || '#F2F4F9') + '" aria-label="' + esc(t('ڕەنگی تر')) + '"></label>';
+}
 
 /* dates */
 function iso(d){
@@ -540,7 +705,7 @@ function persist(){
   try{
     localStorage.setItem(LS_KEY, JSON.stringify({entries:S.entries, rates:S.rates, printed:S.printed, updatedAt:S.updatedAt}));
     S.saveErr = false;
-  }catch(e){ S.saveErr = true; toast('هەڵگرتن سەرکەوتوو نەبوو. شوێنی ئامێرەکە پڕە یان وێبگەڕەکە ڕێگە نادات.'); }
+  }catch(e){ S.saveErr = true; toast(''+t('هەڵگرتن سەرکەوتوو نەبوو. شوێنی ئامێرەکە پڕە یان وێبگەڕەکە ڕێگە نادات.')+''); }
   renderStatus();
 }
 async function flush(){
@@ -553,7 +718,7 @@ async function flush(){
       S.saveErr = false;
     }catch(e){
       S.saveErr = true;
-      toast('هەڵگرتن سەرکەوتوو نەبوو');
+      toast(''+t('هەڵگرتن سەرکەوتوو نەبوو')+'');
     }
   }
   saving = false;
@@ -565,60 +730,59 @@ function renderStatus(){
   var el = $('status'), txt = '', err = false;
   if(S.demo) txt = '';
   else if(S.store === 'pending') txt = '';
-  else if(S.saveErr){ txt = 'هەڵنەگیرا'; err = true; }
-  else if(saving) txt = 'هەڵدەگیرێت...';
-  else if(S.store === 'db') txt = 'هەڵگیرا';
-  else txt = 'لەسەر ئامێر هەڵگیرا';
+  else if(S.saveErr){ txt = ''+t('هەڵنەگیرا')+''; err = true; }
+  else if(saving) txt = ''+t('هەڵدەگیرێت...')+'';
+  else if(S.store === 'db') txt = ''+t('هەڵگیرا')+'';
+  else txt = ''+t('لەسەر ئامێر هەڵگیرا')+'';
   el.textContent = txt;
   el.className = 'status' + (err ? ' err' : '');
 }
 function renderBanner(){
   var el = $('banner'), h = '';
   if(S.demo){
-    h = '<div class="banner"><p>ئەمانە نموونەن بۆ ئەوەی ببینیت ئەپەکە چۆن کار دەکات. هیچیان لە هەژمارەکەتدا نەهەڵگیراون.</p>' +
-        '<button class="btn primary sm" type="button" data-act="startfresh">دەستپێبکە بە هەژماری خۆت</button></div>';
+    h = '<div class="banner"><p>'+t('ئەمانە نموونەن بۆ ئەوەی ببینیت ئەپەکە چۆن کار دەکات. هیچیان لە هەژمارەکەتدا نەهەڵگیراون.')+'</p>' +
+        '<button class="btn primary sm" type="button" data-act="startfresh">'+t('دەستپێبکە بە هەژماری خۆت')+'</button></div>';
   } else if(S.entries.length){
     var lb = Number(lsGet(LS_BK)) || 0, age = lb ? (Date.now() - lb) / 86400000 : 999;
     if(age > 14){
-      h = '<div class="banner warn"><p>' + (lb ? 'نزیکەی ' + Math.floor(age) + ' ڕۆژە' : 'هێشتا') +
-        ' نوسخەی یەدەگت نەگرتووە. تۆمارەکانت تەنها لەسەر ئەم مۆبایلەن، بۆیە نوسخەیەک دابگرە.</p>' +
-        '<button class="btn primary sm" type="button" data-act="export">داگرتنی نوسخەی یەدەگ</button></div>';
+      h = '<div class="banner warn"><p>' + (lb ? t('bk_old',{n:Math.floor(age)}) : t('bk_never')) + '</p>' +
+        '<button class="btn primary sm" type="button" data-act="export">'+t('داگرتنی نوسخەی یەدەگ')+'</button></div>';
     }
   }
   el.innerHTML = h;
 }
 function netBlock(net,c,label){
   var cls = net > 0 ? 'credit' : (net < 0 ? 'debt' : 'zero');
-  var txt = net > 0 ? 'ئەوان قەرزاری منن' : (net < 0 ? 'من قەرزارم' : 'هیچ قەرزێک نەماوە');
+  var txt = net > 0 ? ''+t('ئەوان قەرزاری منن')+'' : (net < 0 ? ''+t('من قەرزارم')+'' : ''+t('هیچ قەرزێک نەماوە')+'');
   var sign = net > 0 ? '+' : (net < 0 ? '−' : '');
   return '<div class="net ' + cls + '"><span class="lbl">' + esc(label) + ': ' + txt + '</span>' +
          '<span class="val"><span class="num">' + sign + fmt(Math.abs(net),c) + '</span></span></div>';
 }
 function renderSummary(){
   if(!S.loaded && !S.demo){
-    $('summary').innerHTML = '<div class="cur-card wide"><span class="cname">بارکردن...</span></div>';
+    $('summary').innerHTML = '<div class="cur-card wide"><span class="cname">'+t('بارکردن...')+'</span></div>';
     return;
   }
-  var t = totals(), h = '', combIowe = 0, combThey = 0;
+  var tt = totals(), h = '', combIowe = 0, combThey = 0;
   CODES.forEach(function(c){
-    var x = t[c], net = round(x.they - x.iowe, c);
+    var x = tt[c], net = round(x.they - x.iowe, c);
     combIowe += toUSD(c, x.iowe);
     combThey += toUSD(c, x.they);
     h += '<article class="cur-card" aria-label="' + c + '">' +
-      '<header><span class="code">' + c + '</span><span class="cname">' + CURS[c].name + '</span></header>' +
+      '<header><span class="code">' + c + '</span><span class="cname">' + t(CURS[c].name) + '</span></header>' +
       '<dl class="pair">' +
-        '<div class="iowe"><dt>من قەرزارم</dt><dd><span class="num">' + fmt(x.iowe,c) + '</span></dd></div>' +
-        '<div class="they"><dt>ئەوان قەرزاری منن</dt><dd><span class="num">' + fmt(x.they,c) + '</span></dd></div>' +
-      '</dl>' + netBlock(net,c,'فەرق') + '</article>';
+        '<div class="iowe"><dt>'+t('من قەرزارم')+'</dt><dd><span class="num">' + fmt(x.iowe,c) + '</span></dd></div>' +
+        '<div class="they"><dt>'+t('ئەوان قەرزاری منن')+'</dt><dd><span class="num">' + fmt(x.they,c) + '</span></dd></div>' +
+      '</dl>' + netBlock(net,c,''+t('فەرق')+'') + '</article>';
   });
   var cIowe = round(combIowe,'USD'), cThey = round(combThey,'USD'), cNet = round(cThey - cIowe,'USD');
-  h += '<article class="cur-card wide" aria-label="کۆی هەموو">' +
-    '<header><span class="code">کۆی هەموو بە دۆلار</span><span class="cname">نرخی گۆڕینەوە: 1$ = <span class="num">' + fmt(S.rates.iqdPerUsd,'IQD') + '</span> دینار</span></header>' +
+  h += '<article class="cur-card wide" aria-label="'+t('کۆی هەموو')+'">' +
+    '<header><span class="code">'+t('کۆی هەموو بە دۆلار')+'</span><span class="cname">'+t('نرخی گۆڕینەوە:')+' 1$ = <span class="num">' + fmt(S.rates.iqdPerUsd,'IQD') + '</span> '+t('دینار')+'</span></header>' +
     '<dl class="pair">' +
-      '<div class="iowe"><dt>من قەرزارم</dt><dd><span class="num">' + fmt(cIowe,'USD') + '</span> USD</dd></div>' +
-      '<div class="they"><dt>ئەوان قەرزاری منن</dt><dd><span class="num">' + fmt(cThey,'USD') + '</span> USD</dd></div>' +
-    '</dl>' + netBlock(cNet,'USD','فەرقی هەموو') +
-    '<p class="hint">ئەم کۆیە نزیکەیییە و بە نرخی ڕێکخستنەکان ژمێردراوە.</p></article>';
+      '<div class="iowe"><dt>'+t('من قەرزارم')+'</dt><dd><span class="num">' + fmt(cIowe,'USD') + '</span> USD</dd></div>' +
+      '<div class="they"><dt>'+t('ئەوان قەرزاری منن')+'</dt><dd><span class="num">' + fmt(cThey,'USD') + '</span> USD</dd></div>' +
+    '</dl>' + netBlock(cNet,'USD',''+t('فەرقی هەموو')+'') +
+    '<p class="hint">'+t('ئەم کۆیە نزیکەیییە و بە نرخی ڕێکخستنەکان ژمێردراوە.')+'</p></article>';
   $('summary').innerHTML = h;
 }
 function counts(){
@@ -635,7 +799,7 @@ function renderChips(){
   var c = counts();
   $('chips').innerHTML = FILTERS.map(function(f){
     return '<button type="button" class="fchip" data-act="filter" data-f="' + f[0] + '" aria-pressed="' + (S.filter === f[0]) + '">' +
-      f[1] + '<small class="num">' + c[f[0]] + '</small></button>';
+      t(f[1]) + '<small class="num">' + c[f[0]] + '</small></button>';
   }).join('');
 }
 function visibleEntries(){
@@ -666,10 +830,10 @@ function visibleEntries(){
 function dueInfo(e){
   if(!e.due || isPaid(e)) return null;
   var d = daysUntil(e.due);
-  if(d < 0) return {cls:'warn', txt:'دواکەوتووە، ' + (-d) + ' ڕۆژ'};
-  if(d === 0) return {cls:'warn', txt:'ئەمڕۆ کاتی دانەوەیە'};
-  if(d <= 7) return {cls:'soon', txt:d + ' ڕۆژی ماوە'};
-  return {cls:'muted', txt:'دانەوە: ' + fmtDate(e.due)};
+  if(d < 0) return {cls:'warn', txt:t('due_over',{n:-d})};
+  if(d === 0) return {cls:'warn', txt:''+t('ئەمڕۆ کاتی دانەوەیە')+''};
+  if(d <= 7) return {cls:'soon', txt:t('due_left',{n:d})};
+  return {cls:'muted', txt:t('due_on',{d:fmtDate(e.due)})};
 }
 function entryHTML(e, pre){
   var paid = isPaid(e), rem = remaining(e), cls = e.dir === 'iowe' ? 'debt' : 'credit';
@@ -677,47 +841,47 @@ function entryHTML(e, pre){
   parts.push('<article class="entry ' + cls + '" id="' + (pre || 'e-') + esc(e.id) + '">');
   parts.push('<div class="entry-head"><h3 class="who">' + (pre ? esc(e.name) : '<button type="button" class="namebtn" data-act="person" data-name="' + esc(e.name) + '">' + esc(e.name) + '</button>') + '</h3><div class="amt">' +
     '<span class="num">' + fmt(paid ? e.amount : rem, e.cur) + '</span><span class="cur">' + e.cur + '</span>' +
-    ((!paid && rem !== e.amount) ? '<span class="of">لە کۆی <span class="num">' + fmt(e.amount,e.cur) + '</span></span>' : '') +
+    ((!paid && rem !== e.amount) ? '<span class="of">'+t('لە کۆی')+' <span class="num">' + fmt(e.amount,e.cur) + '</span></span>' : '') +
     '</div></div>');
-  parts.push('<div class="chips"><span class="chip ' + cls + '">' + (e.dir === 'iowe' ? 'من قەرزارم' : 'قەرزاری منە') + '</span>' +
-    (paid ? '<span class="chip muted">تەواو دراوەتەوە</span>' : '') +
+  parts.push('<div class="chips"><span class="chip ' + cls + '">' + (e.dir === 'iowe' ? ''+t('من قەرزارم')+'' : ''+t('قەرزاری منە')+'') + '</span>' +
+    (paid ? '<span class="chip muted">'+t('تەواو دراوەتەوە')+'</span>' : '') +
     (di ? '<span class="chip ' + di.cls + '">' + di.txt + '</span>' : '') + '</div>');
   if(!paid && e.payments.length){
     var pct = Math.min(100, Math.round(paidSum(e) / e.amount * 100));
     parts.push('<div class="bar" role="img" aria-label="' + pct + '%"><i style="width:' + pct + '%"></i></div>');
   }
   if(e.note) parts.push('<p class="note">' + esc(e.note) + '</p>');
-  parts.push('<p class="meta">' + (e.lent ? 'بەرواری قەرز: ' + fmtDate(e.lent) : '') +
-    (e.lent && e.due ? ' · ' : '') + (e.due ? 'بەرواری دانەوە: ' + fmtDate(e.due) : '') + '</p>');
+  parts.push('<p class="meta">' + (e.lent ? ''+t('بەرواری قەرز:')+' ' + fmtDate(e.lent) : '') +
+    (e.lent && e.due ? ' · ' : '') + (e.due ? ''+t('بەرواری دانەوە:')+' ' + fmtDate(e.due) : '') + '</p>');
   if(e.payments.length){
-    parts.push('<details class="pays"><summary>مێژووی پارەدانەوە (' + e.payments.length + ')</summary><ul>' +
+    parts.push('<details class="pays"><summary>'+t('مێژووی پارەدانەوە')+' (' + e.payments.length + ')</summary><ul>' +
       e.payments.map(function(p){
         return '<li><span><span class="num">' + fmt(p.amount,e.cur) + '</span> ' + e.cur + ' · ' + fmtDate(p.date) + '</span>' +
-          (S.demo ? '' : '<button type="button" class="linkbtn" data-act="delpay" data-id="' + esc(e.id) + '" data-pid="' + esc(p.id) + '">سڕینەوە</button>') +
+          (S.demo ? '' : '<button type="button" class="linkbtn" data-act="delpay" data-id="' + esc(e.id) + '" data-pid="' + esc(p.id) + '">'+t('سڕینەوە')+'</button>') +
           '</li>';
       }).join('') + '</ul></details>');
   }
   if(!S.demo){
     if(S.confirmDel === e.id){
-      parts.push('<div class="actions"><span class="confirm">دڵنیایت لە سڕینەوە؟</span>' +
-        '<button type="button" class="btn danger sm" data-act="delyes" data-id="' + esc(e.id) + '">بەڵێ، بیسڕەوە</button>' +
-        '<button type="button" class="btn sm" data-act="delno">نەخێر</button></div>');
+      parts.push('<div class="actions"><span class="confirm">'+t('دڵنیایت لە سڕینەوە؟')+'</span>' +
+        '<button type="button" class="btn danger sm" data-act="delyes" data-id="' + esc(e.id) + '">'+t('بەڵێ، بیسڕەوە')+'</button>' +
+        '<button type="button" class="btn sm" data-act="delno">'+t('نەخێر')+'</button></div>');
     } else {
       parts.push('<div class="actions">' +
-        (paid ? '' : '<button type="button" class="btn sm" data-act="pay" data-id="' + esc(e.id) + '">پارە دانەوە</button>' +
-                     '<button type="button" class="btn sm" data-act="settle" data-id="' + esc(e.id) + '">تەواو دراوەتەوە</button>') +
-        '<button type="button" class="btn sm" data-act="edit" data-id="' + esc(e.id) + '">دەستکاری</button>' +
-        '<button type="button" class="btn sm" data-act="del" data-id="' + esc(e.id) + '">سڕینەوە</button></div>');
+        (paid ? '' : '<button type="button" class="btn sm" data-act="pay" data-id="' + esc(e.id) + '">'+t('پارە دانەوە')+'</button>' +
+                     '<button type="button" class="btn sm" data-act="settle" data-id="' + esc(e.id) + '">'+t('تەواو دراوەتەوە')+'</button>') +
+        '<button type="button" class="btn sm" data-act="edit" data-id="' + esc(e.id) + '">'+t('دەستکاری')+'</button>' +
+        '<button type="button" class="btn sm" data-act="del" data-id="' + esc(e.id) + '">'+t('سڕینەوە')+'</button></div>');
     }
   }
   parts.push('</article>');
   return parts.join('');
 }
 function renderList(){
-  if(!S.loaded && !S.demo){ $('entries').innerHTML = '<div class="empty" style="grid-column:1/-1">بارکردن...</div>'; return; }
+  if(!S.loaded && !S.demo){ $('entries').innerHTML = '<div class="empty" style="grid-column:1/-1">'+t('بارکردن...')+'</div>'; return; }
   var list = visibleEntries();
   if(!list.length){
-    var msg = S.entries.length ? 'هیچ تۆمارێک لەگەڵ ئەم گەڕان و فلتەرە نایەتەوە.' : 'هێشتا هیچ تۆمارێکت نییە. دوگمەی «تۆماری نوێ» دابگرە.';
+    var msg = S.entries.length ? ''+t('هیچ تۆمارێک لەگەڵ ئەم گەڕان و فلتەرە نایەتەوە.')+'' : ''+t('هێشتا هیچ تۆمارێکت نییە. دوگمەی «تۆماری نوێ» دابگرە.')+'';
     $('entries').innerHTML = '<div class="empty" style="grid-column:1/-1">' + msg + '</div>';
     return;
   }
@@ -735,19 +899,19 @@ function people(){
 }
 function renderPeople(){
   var ps = people();
-  if(!ps.length){ $('peopleView').innerHTML = '<div class="empty">هیچ قەرزێکی چالاک نییە.</div>'; return; }
+  if(!ps.length){ $('peopleView').innerHTML = '<div class="empty">'+t('هیچ قەرزێکی چالاک نییە.')+'</div>'; return; }
   $('peopleView').innerHTML = '<div class="people">' + ps.map(function(p){
     var pills = CODES.map(function(c){
       var n = round(p.net[c], c);
       if(n === 0) return '';
       var cls = n > 0 ? 'credit' : 'debt';
-      return '<span class="pill ' + cls + '"><small>' + (n > 0 ? 'قەرزاری منە' : 'قەرزارم') + '</small>' +
+      return '<span class="pill ' + cls + '"><small>' + (n > 0 ? ''+t('قەرزاری منە')+'' : ''+t('قەرزارم')+'') + '</small>' +
         '<span class="num">' + fmt(Math.abs(n),c) + '</span> ' + c + '</span>';
     }).join('');
     return '<button type="button" class="person" data-act="person" data-name="' + esc(p.name) + '">' +
       '<strong>' + esc(p.name) + '</strong>' +
-      '<div class="pills">' + (pills || '<span class="cnt">یەکسانە، قەرزی نەماوە</span>') + '</div>' +
-      '<span class="cnt"><span class="num">' + p.count + '</span> تۆماری چالاک</span></button>';
+      '<div class="pills">' + (pills || '<span class="cnt">'+t('یەکسانە، قەرزی نەماوە')+'</span>') + '</div>' +
+      '<span class="cnt"><span class="num">' + p.count + '</span> '+t('تۆماری چالاک')+'</span></button>';
   }).join('') + '</div>';
 }
 function renderNames(){
@@ -759,7 +923,7 @@ function renderNames(){
   $('names').innerHTML = h;
 }
 function renderAll(){
-  $('todayLine').textContent = 'ئەمڕۆ: ' + fmtDate(today());
+  $('todayLine').textContent = t('today_line',{d:fmtDate(today())});
   renderStatus(); renderBanner(); renderSummary(); renderChips(); renderList(); renderPeople(); renderNames(); renderPerson();
   $('tabList').setAttribute('aria-selected', S.tab === 'list');
   $('tabPeople').setAttribute('aria-selected', S.tab === 'people');
@@ -786,7 +950,7 @@ function openSheet(id, focusId){
   $(id).hidden = false;
   var f = $(focusId); if(f) setTimeout(function(){ f.focus(); }, 30);
 }
-var TOP_SHEETS = ['sheetEntry','sheetPay','sheetSettings','sheetPrint','sheetRename'];
+var TOP_SHEETS = ['sheetEntry','sheetPay','sheetSettings','sheetPrint','sheetRename','sheetBackup'];
 function anyTopOpen(){ return TOP_SHEETS.some(function(id){ return !$(id).hidden; }); }
 function closeSheets(){
   if(anyTopOpen()){
@@ -806,7 +970,7 @@ function openEntry(id){
   startFresh();
   S.editingId = id || null;
   var e = id ? findEntry(id) : null;
-  $('entryTitle').textContent = e ? 'دەستکاریکردنی تۆمار' : 'تۆماری نوێ';
+  $('entryTitle').textContent = e ? ''+t('دەستکاریکردنی تۆمار')+'' : ''+t('تۆماری نوێ')+'';
   $('f-name').value = e ? e.name : '';
   setRadio('f-dir', e ? e.dir : '');
   $('f-amount').value = e ? String(e.amount) : '';
@@ -822,13 +986,13 @@ function saveEntry(){
   var name = $('f-name').value.trim(), dir = radio('f-dir'), cur = radio('f-cur');
   var amt = parseAmount($('f-amount').value), lent = $('f-date').value || today(), due = $('f-due').value || '', note = $('f-note').value.trim();
   var err = '';
-  if(!name) err = 'ناوی کەس بنووسە.';
-  else if(!dir) err = 'هەڵبژێرە کێ قەرزارە.';
-  else if(!(amt > 0)) err = 'بڕی پارە بە ژمارە بنووسە.';
-  else if(!cur) err = 'جۆری پارە هەڵبژێرە.';
-  else if(due && due < lent) err = 'بەرواری دانەوە نابێت پێش بەرواری قەرز بێت.';
+  if(!name) err = ''+t('ناوی کەس بنووسە.')+'';
+  else if(!dir) err = ''+t('هەڵبژێرە کێ قەرزارە.')+'';
+  else if(!(amt > 0)) err = ''+t('بڕی پارە بە ژمارە بنووسە.')+'';
+  else if(!cur) err = ''+t('جۆری پارە هەڵبژێرە.')+'';
+  else if(due && due < lent) err = ''+t('بەرواری دانەوە نابێت پێش بەرواری قەرز بێت.')+'';
   var ex = S.editingId ? findEntry(S.editingId) : null;
-  if(!err && ex && round(amt,cur) < round(paidSum(ex),cur)) err = 'بڕی قەرز لە بڕی دراوەتەوە کەمترە.';
+  if(!err && ex && round(amt,cur) < round(paidSum(ex),cur)) err = ''+t('بڕی قەرز لە بڕی دراوەتەوە کەمترە.')+'';
   if(err){ $('entryErr').textContent = err; return; }
   amt = round(amt,cur);
   if(ex){
@@ -838,12 +1002,12 @@ function saveEntry(){
   }
   lsSet(LS_CUR, cur);
   persist(); closeSheets(); renderAll();
-  toast('تۆمار هەڵگیرا');
+  toast(''+t('تۆمار هەڵگیرا')+'');
 }
 function openPay(id){
   var e = findEntry(id); if(!e) return;
   S.payId = id;
-  $('payInfo').innerHTML = esc(e.name) + ' · ماوە: <span class="num">' + fmt(remaining(e),e.cur) + '</span> ' + e.cur;
+  $('payInfo').innerHTML = esc(e.name) + ' · '+t('ماوە:')+' <span class="num">' + fmt(remaining(e),e.cur) + '</span> ' + e.cur;
   $('p-amount').value = String(remaining(e));
   $('p-date').value = today();
   $('payErr').textContent = '';
@@ -856,11 +1020,11 @@ function addPayment(e, amt, date){
 function savePay(){
   var e = findEntry(S.payId); if(!e) return;
   var amt = parseAmount($('p-amount').value), date = $('p-date').value || today();
-  if(!(amt > 0)){ $('payErr').textContent = 'بڕی پارە بە ژمارە بنووسە.'; return; }
-  if(round(amt,e.cur) > remaining(e)){ $('payErr').textContent = 'ئەم بڕە لە ماوەی قەرزەکە زیاترە.'; return; }
+  if(!(amt > 0)){ $('payErr').textContent = ''+t('بڕی پارە بە ژمارە بنووسە.')+''; return; }
+  if(round(amt,e.cur) > remaining(e)){ $('payErr').textContent = ''+t('ئەم بڕە لە ماوەی قەرزەکە زیاترە.')+''; return; }
   addPayment(e, amt, date);
   persist(); closeSheets(); renderAll();
-  toast('پارەدانەوە تۆمار کرا');
+  toast(''+t('پارەدانەوە تۆمار کرا')+'');
 }
 function openSettings(){
   $('r-iqd').value = String(S.rates.iqdPerUsd);
@@ -868,14 +1032,15 @@ function openSettings(){
   $('ratesErr').textContent = '';
   $('importMsg').textContent = '';
   S.importData = null;
+  renderSettingsExtra();
   openSheet('sheetSettings','r-iqd');
 }
 function saveRates(){
   var a = parseAmount($('r-iqd').value), b = parseAmount($('r-eur').value);
-  if(!(a > 0) || !(b > 0)){ $('ratesErr').textContent = 'هەردوو نرخ بە ژمارە بنووسە.'; return; }
+  if(!(a > 0) || !(b > 0)){ $('ratesErr').textContent = ''+t('هەردوو نرخ بە ژمارە بنووسە.')+''; return; }
   S.rates = {iqdPerUsd:a, usdPerEur:b};
-  if(S.demo){ renderAll(); closeSheets(); toast('نرخەکان گۆڕدران'); return; }
-  persist(); renderAll(); toast('نرخەکان هەڵگیران');
+  if(S.demo){ renderAll(); closeSheets(); toast(''+t('نرخەکان گۆڕدران')+''); return; }
+  persist(); renderAll(); toast(''+t('نرخەکان هەڵگیران')+'');
 }
 
 /* per-person statement */
@@ -900,31 +1065,31 @@ function renderPerson(){
   if(!S.personView) return;
   var name = S.personView;
   var list = sortList(S.entries.filter(function(e){ return sameName(e.name, name); }));
-  $('personTitle').textContent = 'حیسابی ' + name;
-  var t = {}, h = '';
-  CODES.forEach(function(c){ t[c] = {iowe:0, they:0, has:false}; });
-  list.forEach(function(e){ t[e.cur].has = true; if(!isPaid(e)) t[e.cur][e.dir] += remaining(e); });
+  $('personTitle').textContent = t('person_title',{name:name});
+  var tt = {}, h = '';
+  CODES.forEach(function(c){ tt[c] = {iowe:0, they:0, has:false}; });
+  list.forEach(function(e){ tt[e.cur].has = true; if(!isPaid(e)) tt[e.cur][e.dir] += remaining(e); });
   CODES.forEach(function(c){
-    if(!t[c].has) return;
-    var iowe = round(t[c].iowe,c), they = round(t[c].they,c), net = round(they - iowe, c);
+    if(!tt[c].has) return;
+    var iowe = round(tt[c].iowe,c), they = round(tt[c].they,c), net = round(they - iowe, c);
     h += '<article class="cur-card" aria-label="' + c + '">' +
-      '<header><span class="code">' + c + '</span><span class="cname">' + CURS[c].name + '</span></header>' +
+      '<header><span class="code">' + c + '</span><span class="cname">' + t(CURS[c].name) + '</span></header>' +
       '<dl class="pair">' +
-        '<div class="iowe"><dt>من قەرزارم</dt><dd><span class="num">' + fmt(iowe,c) + '</span></dd></div>' +
-        '<div class="they"><dt>ئەوان قەرزاری منن</dt><dd><span class="num">' + fmt(they,c) + '</span></dd></div>' +
-      '</dl>' + netBlock(net,c,'فەرق') + '</article>';
+        '<div class="iowe"><dt>'+t('من قەرزارم')+'</dt><dd><span class="num">' + fmt(iowe,c) + '</span></dd></div>' +
+        '<div class="they"><dt>'+t('ئەوان قەرزاری منن')+'</dt><dd><span class="num">' + fmt(they,c) + '</span></dd></div>' +
+      '</dl>' + netBlock(net,c,''+t('فەرق')+'') + '</article>';
   });
   $('personCards').innerHTML = h;
   $('personEntries').innerHTML = list.length
     ? list.map(function(e){ return entryHTML(e,'p-'); }).join('')
-    : '<div class="empty" style="grid-column:1/-1">هیچ تۆمارێک نییە.</div>';
+    : '<div class="empty" style="grid-column:1/-1">'+t('هیچ تۆمارێک نییە.')+'</div>';
 }
 
 /* rename a person (all of their records at once) */
 function personCount(name){ return S.entries.filter(function(e){ return sameName(e.name, name); }).length; }
 function openRename(){
   if(S.demo || !S.personView) return;
-  $('renameInfo').textContent = 'ناوی ئێستا: ' + S.personView + ' · ' + personCount(S.personView) + ' تۆمار. ناوەکە لە هەموو تۆمارەکانی ئەم کەسە دەگۆڕدرێت.';
+  $('renameInfo').textContent = t('rn_info',{name:S.personView, n:personCount(S.personView)});
   $('rn-name').value = S.personView;
   $('renameErr').textContent = '';
   $('renameHint').textContent = '';
@@ -933,14 +1098,14 @@ function openRename(){
 function renameHint(){
   var nn = $('rn-name').value.trim(), old = S.personView, h = '';
   if(nn && old && !sameName(nn, old) && personCount(nn) > 0){
-    h = 'ئەم ناوە پێشتر هەیە (' + personCount(nn) + ' تۆمار). ئەگەر هەڵیبگریت، تۆمارەکان یەکدەگرنەوە و لە یەک حیسابدا دەبن.';
+    h = t('rn_hint',{n:personCount(nn)});
   }
   $('renameHint').textContent = h;
 }
 function saveRename(){
   var old = S.personView, nn = $('rn-name').value.trim();
   if(!old) return;
-  if(!nn){ $('renameErr').textContent = 'ناوی نوێ بنووسە.'; return; }
+  if(!nn){ $('renameErr').textContent = ''+t('ناوی نوێ بنووسە.')+''; return; }
   if(nn === old.trim()){ closeSheets(); return; }
   var merge = !sameName(nn, old) && personCount(nn) > 0;
   var now = Date.now();
@@ -954,7 +1119,7 @@ function saveRename(){
   }
   S.personView = nn;
   persist(); closeSheets(); renderAll();
-  toast(merge ? 'ناوەکە گۆڕدرا و تۆمارەکان یەکگیرانەوە' : 'ناوەکە گۆڕدرا');
+  toast(merge ? ''+t('ناوەکە گۆڕدرا و تۆمارەکان یەکگیرانەوە')+'' : ''+t('ناوەکە گۆڕدرا')+'');
 }
 
 /* PDF */
@@ -1003,9 +1168,9 @@ function updatePrintOptions(keepChoice){
   var since = $('pr-since'), info = $('pr-since-info');
   var can = ts > 0 && (n > 0 || balChanged(person, sn));
   since.disabled = !can;
-  if(!ts) info.textContent = 'هێشتا چاپ نەکراوە، بۆیە هەموو تۆمارەکان دەچن.';
-  else if(!can) info.textContent = 'کۆتا چاپ: ' + fmtDT(ts) + '. هیچ گۆڕانکارییەک نییە.';
-  else info.textContent = 'کۆتا چاپ: ' + fmtDT(ts) + '. ' + n + ' تۆماری نوێ یان گۆڕاو هەیە. دوایین ئەنجام وەک «حیسابی کۆن» دەنووسرێت.';
+  if(!ts) info.textContent = t('pi_none');
+  else if(!can) info.textContent = t('pi_nochange',{dt:fmtDT(ts)});
+  else info.textContent = t('pi_some',{dt:fmtDT(ts), n:n});
   var cur = radio('pr-range');
   if(!can) setRadio('pr-range','all');
   else if(!keepChoice || !cur) setRadio('pr-range','since');
@@ -1016,7 +1181,7 @@ function syncPaidBox(){
   $('pr-paid').disabled = since;
 }
 function openPrint(pre){
-  var seen = {}, h = '<option value="">هەموو کەس</option>';
+  var seen = {}, h = '<option value="">'+t('هەموو کەس')+'</option>';
   S.entries.forEach(function(e){
     var n = e.name.trim(), k = n.toLowerCase();
     if(!seen[k]){ seen[k] = 1; h += '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }
@@ -1033,7 +1198,7 @@ function sgnHTML(n,c){
   var cls = n > 0 ? 'tcc' : (n < 0 ? 'tdc' : '');
   return '<span class="' + cls + '"><span class="num">' + sg + fmt(Math.abs(n),c) + '</span></span>';
 }
-function dirLbl(n){ return n > 0 ? 'ئەوان قەرزاری منن' : (n < 0 ? 'من قەرزارم' : 'یەکسانە'); }
+function dirLbl(n){ return n > 0 ? ''+t('ئەوان قەرزاری منن')+'' : (n < 0 ? ''+t('من قەرزارم')+'' : ''+t('یەکسانە')+''); }
 function netCell(net,c){
   var cls = net > 0 ? 'nc' : (net < 0 ? 'nd' : 'nz');
   var sg = net > 0 ? '+' : (net < 0 ? '−' : '');
@@ -1045,83 +1210,84 @@ function buildReport(o){
     if(o.person && !sameName(e.name, o.person)) return false;
     return since ? changedSince(e, o.since) : (o.paid || !isPaid(e));
   }));
-  var title = o.person ? 'حیسابی ' + o.person : 'دەفتەری قەرزاران';
-  if(S.demo) title += ' (نموونە)';
-  var h = '<h1>' + esc(title) + '</h1><p class="pmeta">بەروار: ' + fmtDate(today()) + ' · ژمارەی تۆمار: <span class="num">' + list.length + '</span> · ' +
-    (since ? 'تەنها نوێ و گۆڕاوەکان، دوای کۆتا چاپ (' + fmtDT(o.since) + ')' : (o.paid ? 'هەموو، لەگەڵ دراوەکان' : 'تەنها چالاکەکان')) + '</p>';
+  var title = o.person ? t('person_title',{name:o.person}) : ''+t('دەفتەری قەرزاران')+'';
+  if(S.demo) title += ' ('+t('نموونە')+')';
+  var h = '<h1>' + esc(title) + '</h1><p class="pmeta">'+t('بەروار:')+' ' + fmtDate(today()) + ' · '+t('ژمارەی تۆمار:')+' <span class="num">' + list.length + '</span> · ' +
+    (since ? ''+t('تەنها نوێ و گۆڕاوەکان، دوای کۆتا چاپ')+' (' + fmtDT(o.since) + ')' : (o.paid ? ''+t('هەموو، لەگەڵ دراوەکان')+'' : ''+t('تەنها چالاکەکان')+'')) + '</p>';
   var any = false;
   if(since){
     var cur = netOf(o.person);
-    h += '<h2>کورتەی حیسابەکە</h2><table><thead><tr><th>جۆری پارە</th><th>حیسابی کۆن</th><th>گۆڕانکاری ئەم لیستە</th><th>فەرقی ئێستا</th></tr></thead><tbody>';
+    h += '<h2>'+t('کورتەی حیسابەکە')+'</h2><table><thead><tr><th>'+t('جۆری پارە')+'</th><th>'+t('حیسابی کۆن')+'</th><th>'+t('گۆڕانکاری ئەم لیستە')+'</th><th>'+t('فەرقی ئێستا')+'</th></tr></thead><tbody>';
     CODES.forEach(function(c){
       var old = o.bal[c] || 0, now = cur[c] || 0, hasRec = list.some(function(e){ return e.cur === c; });
       if(old === 0 && now === 0 && !hasRec) return;
       any = true;
       var delta = round(now - old, c);
-      h += '<tr><td><b>' + c + '</b> · ' + CURS[c].name + '</td>' +
+      h += '<tr><td><b>' + c + '</b> · ' + t(CURS[c].name) + '</td>' +
         '<td>' + sgnHTML(old,c) + '<div class="sm">' + dirLbl(old) + '</div></td>' +
         '<td>' + sgnHTML(delta,c) + '</td>' + netCell(now,c) + '</tr>';
     });
-    if(!any) h += '<tr><td colspan="4">هیچ حیسابێک نییە.</td></tr>';
-    h += '</tbody></table><p class="sm">فەرقی ئێستا = حیسابی کۆن + گۆڕانکاری. ئەمە کۆی هەموو حیسابی ' + (o.person ? 'ئەم کەسەیە' : 'هەموو کەسەکانە') + '.</p>';
+    if(!any) h += '<tr><td colspan="4">'+t('هیچ حیسابێک نییە.')+'</td></tr>';
+    h += '</tbody></table><p class="sm">' + t(o.person ? 'rep_note_p' : 'rep_note_all') + '</p>';
   } else {
-    var t = {};
-    CODES.forEach(function(c){ t[c] = {iowe:0, they:0, has:false}; });
-    list.forEach(function(e){ t[e.cur].has = true; any = true; if(!isPaid(e)) t[e.cur][e.dir] += remaining(e); });
-    h += '<h2>کورتەی هەژمار</h2><table><thead><tr><th>جۆری پارە</th><th>من قەرزارم</th><th>ئەوان قەرزاری منن</th><th>فەرق</th></tr></thead><tbody>';
+    var tt = {};
+    CODES.forEach(function(c){ tt[c] = {iowe:0, they:0, has:false}; });
+    list.forEach(function(e){ tt[e.cur].has = true; any = true; if(!isPaid(e)) tt[e.cur][e.dir] += remaining(e); });
+    h += '<h2>'+t('کورتەی هەژمار')+'</h2><table><thead><tr><th>'+t('جۆری پارە')+'</th><th>'+t('من قەرزارم')+'</th><th>'+t('ئەوان قەرزاری منن')+'</th><th>'+t('فەرق')+'</th></tr></thead><tbody>';
     CODES.forEach(function(c){
-      if(!t[c].has) return;
-      var iowe = round(t[c].iowe,c), they = round(t[c].they,c), net = round(they - iowe, c);
-      h += '<tr><td><b>' + c + '</b> · ' + CURS[c].name + '</td><td class="tdc"><span class="num">' + fmt(iowe,c) + '</span></td>' +
+      if(!tt[c].has) return;
+      var iowe = round(tt[c].iowe,c), they = round(tt[c].they,c), net = round(they - iowe, c);
+      h += '<tr><td><b>' + c + '</b> · ' + t(CURS[c].name) + '</td><td class="tdc"><span class="num">' + fmt(iowe,c) + '</span></td>' +
         '<td class="tcc"><span class="num">' + fmt(they,c) + '</span></td>' + netCell(net,c) + '</tr>';
     });
-    if(!any) h += '<tr><td colspan="4">هیچ تۆمارێک نییە.</td></tr>';
+    if(!any) h += '<tr><td colspan="4">'+t('هیچ تۆمارێک نییە.')+'</td></tr>';
     h += '</tbody></table>';
   }
-  h += '<h2>تۆمارەکان</h2><table><thead><tr><th>ناو</th><th>ئاراستە</th><th>بڕ</th><th>ماوە</th><th>بەرواری دانەوە</th><th>تێبینی</th></tr></thead><tbody>';
+  h += '<h2>'+t('تۆمارەکان')+'</h2><table><thead><tr><th>'+t('ناو')+'</th><th>'+t('ئاراستە')+'</th><th>'+t('بڕ')+'</th><th>'+t('ماوە')+'</th><th>'+t('بەرواری دانەوە')+'</th><th>'+t('تێبینی')+'</th></tr></thead><tbody>';
   if(since){
     var oldRows = 0;
     CODES.forEach(function(c){
       var old = o.bal[c] || 0;
       if(old === 0) return;
       oldRows++;
-      h += '<tr class="prec" style="background:#F4F6FB"><td style="background:#F4F6FB"><b>(حیسابی کۆن)</b></td>' +
+      h += '<tr class="prec" style="background:#F4F6FB"><td style="background:#F4F6FB"><b>('+t('حیسابی کۆن')+')</b></td>' +
         '<td style="background:#F4F6FB" class="' + (old < 0 ? 'tdc' : 'tcc') + '">' + dirLbl(old) + '</td>' +
         '<td style="background:#F4F6FB"><span class="num">' + fmt(Math.abs(old),c) + '</span> ' + c + '</td>' +
         '<td style="background:#F4F6FB">-</td><td style="background:#F4F6FB">-</td>' +
-        '<td style="background:#F4F6FB"><div class="sm">دوایین ئەنجام لە چاپی ' + fmtDT(o.since) + '</div></td></tr>';
+        '<td style="background:#F4F6FB"><div class="sm">' + t('prev_result_at',{dt:fmtDT(o.since)}) + '</div></td></tr>';
     });
-    if(!oldRows) h += '<tr class="prec"><td style="background:#F4F6FB"><b>(حیسابی کۆن)</b></td><td style="background:#F4F6FB" colspan="5">قەرزێک نەمابوو لە کۆتا چاپدا</td></tr>';
+    if(!oldRows) h += '<tr class="prec"><td style="background:#F4F6FB"><b>('+t('حیسابی کۆن')+')</b></td><td style="background:#F4F6FB" colspan="5">'+t('قەرزێک نەمابوو لە کۆتا چاپدا')+'</td></tr>';
   }
   list.forEach(function(e){
     var paid = isPaid(e), dc = e.dir === 'iowe' ? 'tdc' : 'tcc';
     var extra = '';
-    if(since) extra += '<div class="sm"><b>' + (e.created > o.since ? 'نوێ' : 'گۆڕاو') + '</b></div>';
-    if(e.lent) extra += '<div class="sm">بەرواری قەرز: ' + fmtDate(e.lent) + '</div>';
+    if(since) extra += '<div class="sm"><b>' + (e.created > o.since ? ''+t('نوێ')+'' : ''+t('گۆڕاو')+'') + '</b></div>';
+    if(e.lent) extra += '<div class="sm">'+t('بەرواری قەرز:')+' ' + fmtDate(e.lent) + '</div>';
     e.payments.forEach(function(p){
-      extra += '<div class="sm">پارەدانەوە: <span class="num">' + fmt(p.amount,e.cur) + '</span> ' + e.cur + ' · ' + fmtDate(p.date) + '</div>';
+      extra += '<div class="sm">'+t('پارەدانەوە:')+' <span class="num">' + fmt(p.amount,e.cur) + '</span> ' + e.cur + ' · ' + fmtDate(p.date) + '</div>';
     });
     h += '<tr class="prec"><td><b>' + esc(e.name) + '</b></td>' +
-      '<td class="' + dc + '">' + (e.dir === 'iowe' ? 'من قەرزارم' : 'قەرزاری منە') + '</td>' +
+      '<td class="' + dc + '">' + (e.dir === 'iowe' ? ''+t('من قەرزارم')+'' : ''+t('قەرزاری منە')+'') + '</td>' +
       '<td><span class="num">' + fmt(e.amount,e.cur) + '</span> ' + e.cur + '</td>' +
-      '<td>' + (paid ? 'دراوەتەوە' : '<span class="num">' + fmt(remaining(e),e.cur) + '</span> ' + e.cur) + '</td>' +
+      '<td>' + (paid ? ''+t('دراوەتەوە')+'' : '<span class="num">' + fmt(remaining(e),e.cur) + '</span> ' + e.cur) + '</td>' +
       '<td>' + (e.due ? fmtDate(e.due) : '-') + '</td>' +
       '<td>' + (e.note ? esc(e.note) : '') + extra + '</td></tr>';
   });
-  if(!list.length) h += '<tr><td colspan="6">' + (since ? 'هیچ تۆماری نوێ یان گۆڕاو نییە.' : 'هیچ تۆمارێک نییە.') + '</td></tr>';
-  h += '</tbody></table><p class="ft">دروستکراوە لەلایەن ئەپلیکەیشنی دەفتەری قەرزەکان. کە لەلایەن (سیروان برهان) ئامادەکراوە.</p>';
+  if(!list.length) h += '<tr><td colspan="6">' + (since ? ''+t('هیچ تۆماری نوێ یان گۆڕاو نییە.')+'' : ''+t('هیچ تۆمارێک نییە.')+'') + '</td></tr>';
+  h += '</tbody></table><p class="ft">' + t('report_footer') + '</p>';
   return h;
 }
 var printOld = null;
 async function makePDF(o){
   var root = $('printRoot');
   root.innerHTML = buildReport(o);
+  root.style.direction = LANGS[LANG].dir; root.setAttribute('dir', LANGS[LANG].dir);
   printOld = document.title;
   document.title = o.person ? 'account-' + String(o.person).replace(/[\\\/:*?"<>|]/g,'').trim().slice(0,40) + '-' + today() : 'debt-ledger-' + today();
   try{ if(document.fonts && document.fonts.ready) await document.fonts.ready; }catch(e){}
   markPrinted(o);
-  toast('لە لیستی چاپکەر «Save as PDF» هەڵبژێرە');
-  setTimeout(function(){ try{ window.print(); }catch(e){ toast('چاپکردن لێرە بەردەست نییە'); } }, 400);
+  toast(t('toast_pdf'));
+  setTimeout(function(){ try{ window.print(); }catch(e){ toast(''+t('چاپکردن لێرە بەردەست نییە')+''); } }, 400);
 }
 window.addEventListener('afterprint', function(){
   if(printOld !== null){ document.title = printOld; printOld = null; }
@@ -1142,26 +1308,41 @@ function exportBackup(){
     setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
     lsSet(LS_BK, String(Date.now()));
     renderBanner();
-    toast('نوسخەی یەدەگ دابەزی');
-  }catch(e){ toast('داگرتن سەرکەوتوو نەبوو'); }
+    toast(''+t('نوسخەی یەدەگ دابەزی')+'');
+  }catch(e){ toast(''+t('داگرتن سەرکەوتوو نەبوو')+''); }
 }
 async function shareBackup(){
   var txt = backupText(), done = function(){ lsSet(LS_BK, String(Date.now())); renderBanner(); };
-  if(!navigator.share){ exportBackup(); toast('ناردن لەم ئامێرەدا نییە، فایلەکە دابەزی. لە Files بینێرە'); return; }
+  if(!navigator.share){ exportBackup(); toast(t('ns_noshare')); return; }
   /* 1: as a .txt file (WhatsApp accepts it); 2: as plain text; 3: download */
   try{
     var f = new File([txt], backupName().replace(/\.json$/, '.txt'), {type:'text/plain'});
     if(navigator.canShare && navigator.canShare({files:[f]})){
-      await navigator.share({files:[f], title:'دەفتەری قەرزاران'});
+      await navigator.share({files:[f], title:''+t('دەفتەری قەرزاران')+''});
       done(); return;
     }
   }catch(e){ if(e && e.name === 'AbortError') return; }
   try{
-    await navigator.share({title:'دەفتەری قەرزاران', text:txt});
+    await navigator.share({title:''+t('دەفتەری قەرزاران')+'', text:txt});
     done(); return;
   }catch(e){ if(e && e.name === 'AbortError') return; }
   exportBackup();
-  toast('ناردن نەکرا، فایلەکە دابەزی. لە Files بینێرە');
+  toast(t('ns_failed'));
+}
+function openBackup(){
+  $('bkPickBox').hidden = !window.showSaveFilePicker;
+  openSheet('sheetBackup', null);
+}
+async function pickBackup(){
+  try{
+    var h = await window.showSaveFilePicker({suggestedName: backupName(), types:[{description:'JSON', accept:{'application/json':['.json']}}]});
+    var w = await h.createWritable();
+    await w.write(backupText());
+    await w.close();
+    lsSet(LS_BK, String(Date.now()));
+    renderBanner();
+    toast(t('نوسخەی یەدەگ هەڵگیرا'));
+  }catch(e){ if(!e || e.name !== 'AbortError') toast(t('داگرتن سەرکەوتوو نەبوو')); }
 }
 function readImport(file){
   var msg = $('importMsg');
@@ -1170,22 +1351,22 @@ function readImport(file){
     try{
       var d = JSON.parse(String(fr.result));
       var list = (Array.isArray(d.entries) ? d.entries : []).map(cleanEntry).filter(Boolean);
-      if(!list.length){ msg.textContent = 'هیچ تۆمارێکی دروست لەم فایلەدا نەدۆزرایەوە.'; return; }
+      if(!list.length){ msg.textContent = ''+t('هیچ تۆمارێکی دروست لەم فایلەدا نەدۆزرایەوە.')+''; return; }
       S.importData = {entries:list, rates:d.rates, printed:cleanPrinted(d.printed)};
-      msg.innerHTML = list.length + ' تۆمار دۆزرایەوە. گێڕانەوە هەموو تۆمارەکانی ئێستات دەگۆڕێت. ' +
-        '<button type="button" class="btn danger sm" data-act="importyes">جێگیرکردن</button>';
-    }catch(e){ msg.textContent = 'ئەم فایلە خوێندنەوەی نییە.'; }
+      msg.innerHTML = t('imp_found',{n:list.length}) + ' ' +
+        '<button type="button" class="btn danger sm" data-act="importyes">'+t('جێگیرکردن')+'</button>';
+    }catch(e){ msg.textContent = ''+t('ئەم فایلە خوێندنەوەی نییە.')+''; }
   };
-  fr.onerror = function(){ msg.textContent = 'فایلەکە نەخوێنرایەوە.'; };
+  fr.onerror = function(){ msg.textContent = ''+t('فایلەکە نەخوێنرایەوە.')+''; };
   fr.readAsText(file);
 }
 
 /* events */
 document.addEventListener('click', function(ev){
-  var t = ev.target.closest ? ev.target.closest('[data-act]') : null;
-  if(!t) return;
-  var a = t.getAttribute('data-act'), id = t.getAttribute('data-id');
-  if(a === 'backdrop'){ if(ev.target === t) closeSheets(); return; }
+  var tt = ev.target.closest ? ev.target.closest('[data-act]') : null;
+  if(!tt) return;
+  var a = tt.getAttribute('data-act'), id = tt.getAttribute('data-id');
+  if(a === 'backdrop'){ if(ev.target === tt){ if(tt.id === 'sheetBackup') tt.hidden = true; else closeSheets(); } return; }
   switch(a){
     case 'add': openEntry(null); break;
     case 'edit': openEntry(id); break;
@@ -1194,21 +1375,21 @@ document.addEventListener('click', function(ev){
     case 'pay': openPay(id); break;
     case 'settle':
       var e = findEntry(id);
-      if(e){ addPayment(e, remaining(e), today()); persist(); renderAll(); toast('تۆمارکرا: تەواو دراوەتەوە'); }
+      if(e){ addPayment(e, remaining(e), today()); persist(); renderAll(); toast(''+t('تۆمارکرا: تەواو دراوەتەوە')+''); }
       break;
     case 'del': S.confirmDel = id; renderAll(); break;
     case 'delno': S.confirmDel = null; renderAll(); break;
     case 'delyes':
       S.entries = S.entries.filter(function(x){ return x.id !== id; });
-      S.confirmDel = null; persist(); renderAll(); toast('تۆمار سڕایەوە');
+      S.confirmDel = null; persist(); renderAll(); toast(''+t('تۆمار سڕایەوە')+'');
       break;
     case 'delpay':
-      var en = findEntry(id), pid = t.getAttribute('data-pid');
-      if(en){ en.payments = en.payments.filter(function(p){ return p.id !== pid; }); en.modified = Date.now(); persist(); renderAll(); toast('پارەدانەوەکە سڕایەوە'); }
+      var en = findEntry(id), pid = tt.getAttribute('data-pid');
+      if(en){ en.payments = en.payments.filter(function(p){ return p.id !== pid; }); en.modified = Date.now(); persist(); renderAll(); toast(''+t('پارەدانەوەکە سڕایەوە')+''); }
       break;
-    case 'filter': S.filter = t.getAttribute('data-f'); renderChips(); renderList(); break;
-    case 'tab': S.tab = t.getAttribute('data-tab'); renderAll(); break;
-    case 'person': openPerson(t.getAttribute('data-name')); break;
+    case 'filter': S.filter = tt.getAttribute('data-f'); renderChips(); renderList(); break;
+    case 'tab': S.tab = tt.getAttribute('data-tab'); renderAll(); break;
+    case 'person': openPerson(tt.getAttribute('data-name')); break;
     case 'personpdf': if(S.personView) openPrint(S.personView); break;
     case 'rename': openRename(); break;
     case 'personadd':
@@ -1218,7 +1399,14 @@ document.addEventListener('click', function(ev){
       break;
     case 'print': openPrint(''); break;
     case 'startfresh': startFresh(); renderAll(); openEntry(null); break;
-    case 'export': exportBackup(); break;
+    case 'export': openBackup(); break;
+    case 'bk_share': $('sheetBackup').hidden = true; shareBackup(); break;
+    case 'bk_dl': $('sheetBackup').hidden = true; exportBackup(); break;
+    case 'bk_pick': $('sheetBackup').hidden = true; pickBackup(); break;
+    case 'bkclose': $('sheetBackup').hidden = true; break;
+    case 'accent': THEME.accent = tt.getAttribute('data-c'); saveTheme(); applyTheme(); renderSettingsExtra(); break;
+    case 'bgc': THEME.bg = tt.getAttribute('data-c'); saveTheme(); applyTheme(); renderSettingsExtra(); break;
+    case 'themereset': THEME = {mode:'auto', accent:'', bg:''}; saveTheme(); applyTheme(); renderSettingsExtra(); break;
     case 'sharebackup': shareBackup(); break;
     case 'pickfile': $('importFile').click(); break;
     case 'importyes':
@@ -1227,7 +1415,7 @@ document.addEventListener('click', function(ev){
         if(S.importData.rates) S.rates = cleanRates(S.importData.rates);
         S.printed = S.importData.printed || {};
         S.demo = false; S.importData = null;
-        persist(); renderAll(); closeSheets(); toast('تۆمارەکان گەڕێندرانەوە');
+        persist(); renderAll(); closeSheets(); toast(''+t('تۆمارەکان گەڕێندرانەوە')+'');
       }
       break;
   }
@@ -1254,6 +1442,25 @@ document.addEventListener('keydown', function(ev){
   }
 });
 
+document.addEventListener('change', function(ev){
+  var el = ev.target;
+  if(!el || !el.name) return;
+  if(el.name === 'lang'){
+    applyLang(el.value, true);
+    $('importMsg').textContent = '';
+    renderAll(); renderSettingsExtra();
+  } else if(el.name === 'mode'){
+    THEME.mode = el.value; THEME.bg = ''; saveTheme(); applyTheme(); renderSettingsExtra();
+  }
+});
+document.addEventListener('input', function(ev){
+  var el = ev.target;
+  if(!el || !el.id) return;
+  if(el.id === 'accentCustom'){ THEME.accent = el.value; saveTheme(); applyTheme(); }
+  else if(el.id === 'bgCustom'){ THEME.bg = el.value; saveTheme(); applyTheme(); }
+});
+try{ if(window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(){ if(THEME.mode === 'auto' && !THEME.bg) applyTheme(); }); }catch(e){}
+
 /* boot */
 function loadLocal(){
   var raw = lsGet(LS_KEY), d = null;
@@ -1263,6 +1470,8 @@ function loadLocal(){
   renderAll();
 }
 function init(){
+  loadTheme(); applyTheme();
+  var sl = lsGet(LS_LANG); applyLang(LANGS[sl] ? sl : 'ckb', false);
   if(lsGet(LS_SEEN) !== '1'){ S.entries = demoEntries(); S.demo = true; }
   S.store = 'local';
   renderAll();
