@@ -189,9 +189,14 @@ section{display:grid;gap:.8rem}
 #printRoot table{width:100%;border-collapse:collapse;margin-bottom:18px}
 #printRoot th{background:#EEF1F7;color:#111;text-align:start;font-size:12px;padding:6px 8px;border:1px solid #CBD2E1}
 #printRoot td{padding:6px 8px;border:1px solid #CBD2E1;vertical-align:top;color:#111;font-size:12px;overflow-wrap:anywhere;background:#fff}
-#printRoot td.nd{background:#B3262F;color:#fff;font-weight:700}
-#printRoot td.nc{background:#17744A;color:#fff;font-weight:700}
-#printRoot td.nz{background:#E8ECF5;color:#111;font-weight:700}
+#printRoot, #printRoot *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+#printRoot td.nd,#printRoot td.nc,#printRoot td.nz{font-weight:800;font-size:15px;line-height:1.5}
+#printRoot td.nd{background:#B3262F!important;box-shadow:inset 0 0 0 200px #B3262F;color:#fff!important}
+#printRoot td.nc{background:#17744A!important;box-shadow:inset 0 0 0 200px #17744A;color:#fff!important}
+#printRoot td.nz{background:#E8ECF5!important;box-shadow:inset 0 0 0 200px #E8ECF5;color:#111!important}
+#printRoot td.nd .num,#printRoot td.nc .num,#printRoot td.nz .num{font-size:17px;font-weight:900}
+#printRoot td.nd .nl,#printRoot td.nc .nl,#printRoot td.nz .nl{display:block;font-size:12px;font-weight:800}
+#printRoot th{box-shadow:inset 0 0 0 200px #EEF1F7}
 #printRoot .tdc{color:#8F1D25;font-weight:700}
 #printRoot .tcc{color:#0F5B38;font-weight:700}
 #printRoot .sm{color:#555;font-size:11px}
@@ -1202,7 +1207,7 @@ function dirLbl(n){ return n > 0 ? ''+t('ئەوان قەرزاری منن')+'' :
 function netCell(net,c){
   var cls = net > 0 ? 'nc' : (net < 0 ? 'nd' : 'nz');
   var sg = net > 0 ? '+' : (net < 0 ? '−' : '');
-  return '<td class="' + cls + '"><span class="num">' + sg + fmt(Math.abs(net),c) + '</span> ' + dirLbl(net) + '</td>';
+  return '<td class="' + cls + '"><span class="num">' + sg + fmt(Math.abs(net),c) + '</span><span class="nl">' + dirLbl(net) + '</span></td>';
 }
 function buildReport(o){
   var since = o.range === 'since' && o.bal;
