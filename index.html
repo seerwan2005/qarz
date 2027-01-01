@@ -190,11 +190,7 @@ section{display:grid;gap:.8rem}
 #printRoot th{background:#EEF1F7;color:#111;text-align:start;font-size:12px;padding:6px 8px;border:1px solid #CBD2E1}
 #printRoot td{padding:6px 8px;border:1px solid #CBD2E1;vertical-align:top;color:#111;font-size:12px;overflow-wrap:anywhere;background:#fff}
 #printRoot, #printRoot *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
-#printRoot td.gt{outline:4px solid #111;outline-offset:-4px;border:0}
-#printRoot td.gt.nd{box-shadow:inset 0 0 0 4px #111,inset 0 0 0 200px #B3262F}
-#printRoot td.gt.nc{box-shadow:inset 0 0 0 4px #111,inset 0 0 0 200px #17744A}
-#printRoot td.gt.nz{box-shadow:inset 0 0 0 4px #111,inset 0 0 0 200px #E8ECF5}
-#printRoot tr.grand td{border-top:2px solid #111}
+#printRoot tr.grand td{border:0}
 #printRoot .ft.ft2{color:#111;font-weight:700;font-size:13px;margin:12px 0 0}
 #printRoot td.nd,#printRoot td.nc,#printRoot td.nz{font-weight:800;font-size:15px;line-height:1.5}
 #printRoot td.nd{background:#B3262F!important;box-shadow:inset 0 0 0 200px #B3262F;color:#fff!important}
@@ -1230,7 +1226,13 @@ function grandRow(n){
   var tot = 0;
   CODES.forEach(function(c){ var v = n[c] || 0; tot += c === 'IQD' ? v : toUSD(c, v) * S.rates.iqdPerUsd; });
   tot = Math.round(tot);
-  return '<tr class="grand"><td colspan="3" style="background:#F4F6FB"><b>' + t('باری گشتی دارایی') + '</b><div class="sm">' + t('grand_note') + '<br>' + t('نرخی گۆڕینەوە:') + ' <span dir="ltr" style="unicode-bidi:isolate">1 USD = ' + fmt(S.rates.iqdPerUsd,'IQD') + ' IQD &nbsp;|&nbsp; 1 EUR = ' + S.rates.usdPerEur + ' USD</span></div></td>' + netCell(tot,'IQD').replace('<td class="','<td class="gt ') + '</tr>';
+  var rtl = LANGS[LANG].dir === 'rtl', W = '6px', K = '#111';
+  var E = {top:'inset 0 ' + W + ' 0 ' + K, bottom:'inset 0 -' + W + ' 0 ' + K, left:'inset ' + W + ' 0 0 ' + K, right:'inset -' + W + ' 0 0 ' + K};
+  var lblShadow = [E.top, E.bottom, rtl ? E.right : E.left, 'inset 0 0 0 300px #F4F6FB'].join(',');
+  var netFill = tot > 0 ? '#17744A' : (tot < 0 ? '#B3262F' : '#E8ECF5');
+  var netShadow = [E.top, E.bottom, rtl ? E.left : E.right, 'inset 0 0 0 300px ' + netFill].join(',');
+  var cell = netCell(tot,'IQD').replace('<td class="','<td style="box-shadow:' + netShadow + ';padding:10px 12px" class="');
+  return '<tr class="grand"><td colspan="3" style="background:#F4F6FB;box-shadow:' + lblShadow + ';padding:10px 12px"><b>' + t('باری گشتی دارایی') + '</b><div class="sm">' + t('grand_note') + '<br>' + t('نرخی گۆڕینەوە:') + ' <span dir="ltr" style="unicode-bidi:isolate">1 USD = ' + fmt(S.rates.iqdPerUsd,'IQD') + ' IQD &nbsp;|&nbsp; 1 EUR = ' + S.rates.usdPerEur + ' USD</span></div></td>' + cell + '</tr>';
 }
 function buildReport(o){
   var since = o.range === 'since' && o.bal;
