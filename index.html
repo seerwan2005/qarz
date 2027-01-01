@@ -224,6 +224,31 @@ section{display:grid;gap:.8rem}
 .sw-custom{background:conic-gradient(#e11d48,#f59e0b,#16a34a,#0ea5e9,#7c3aed,#e11d48)}
 .sw-custom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0;margin:0}
 .setgroup{display:grid;gap:10px}
+
+/* finance button */
+.hrow{flex-basis:100%;display:flex;gap:8px;align-items:stretch}
+.finbtn{flex:1;min-width:0;min-height:52px;border:0;border-radius:10px;padding:.3rem .8rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 10px;color:#fff;font-weight:700}
+.finbtn.debt{background:var(--solid-debt)}
+.finbtn.credit{background:var(--solid-credit)}
+.finbtn.zero{background:var(--surface-2);color:var(--fg)}
+.finbtn .lbl{font-size:.85rem}
+.finbtn .val{font-size:1.1rem}
+.finrow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--surface-2);border-radius:10px;padding:8px 12px;font-weight:600}
+#sheetFin,#sheetAtt{z-index:57}
+/* attachments */
+.attlist{display:grid;gap:6px}
+.attrow{display:flex;gap:6px;align-items:center}
+.attrow .btn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attrow .btn:first-child{flex:1;text-align:start}
+.atts{display:flex;gap:6px;flex-wrap:wrap}
+.atts .btn{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#attBody img{display:block;width:100%;height:auto;border-radius:10px}
+/* lock screen */
+.lock{position:fixed;inset:0;z-index:100;background:var(--bg);overflow:auto;display:flex;padding:24px 16px}
+.lock form{margin:auto;width:min(100%,24rem);display:grid;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px 16px}
+.field input[type="password"]{width:100%;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:.5rem .75rem}
+.code-box{direction:ltr;text-align:center;font-size:1.6rem;font-weight:800;letter-spacing:.15em;background:var(--surface-2);border-radius:10px;padding:10px;user-select:all}
+@media print{#lock{display:none!important}}
 </style>
 
 <div class="shell" id="app" dir="rtl" lang="ckb">
@@ -234,7 +259,10 @@ section{display:grid;gap:.8rem}
     </div>
     <span class="spacer"></span>
     <span class="status" id="status" role="status" aria-live="polite"></span>
-    <button class="btn" type="button" data-act="settings" id="btnSettings">ڕێکخستنەکان</button>
+    <div class="hrow">
+      <button class="btn" type="button" data-act="settings" id="btnSettings">ڕێکخستنەکان</button>
+      <button class="finbtn zero" type="button" data-act="finance" id="finBtn"></button>
+    </div>
   </header>
 
   <main>
@@ -301,6 +329,16 @@ section{display:grid;gap:.8rem}
         <label for="f-note">تێبینی گشتی</label>
         <textarea id="f-note" maxlength="600"></textarea>
       </div>
+      <div class="field">
+        <label>بەڵگە و پسوولە (وێنە یان PDF)</label>
+        <div class="btnrow">
+          <button class="btn" type="button" data-act="attcam">وێنە بگرە</button>
+          <button class="btn" type="button" data-act="attpick">هەڵبژاردنی وێنە یان PDF</button>
+        </div>
+        <input type="file" id="f-cam" accept="image/*" capture="environment" hidden>
+        <input type="file" id="f-file" accept="image/*,application/pdf" multiple hidden>
+        <div class="attlist" id="fFiles"></div>
+      </div>
       <p class="err" id="entryErr" role="alert"></p>
       <div class="btnrow">
         <button class="btn primary" type="submit">هەڵگرتن</button>
@@ -348,6 +386,18 @@ section{display:grid;gap:.8rem}
   <div class="sheet-wrap" id="sheetSettings" data-act="backdrop" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
       <h2 class="sheet-title" id="setTitle">ڕێکخستنەکان</h2>
+      <form id="pwForm" class="setgroup" novalidate>
+        <h3 class="sec" style="font-size:1rem">گۆڕینی پاسوۆرد</h3>
+        <div class="field"><label for="pw-old">پاسوۆردی ئێستا</label><input type="password" id="pw-old" autocomplete="current-password"></div>
+        <div class="field"><label for="pw-new">پاسوۆردی نوێ</label><input type="password" id="pw-new" autocomplete="new-password"></div>
+        <div class="field"><label for="pw-new2">دووبارەکردنەوەی پاسوۆردی نوێ</label><input type="password" id="pw-new2" autocomplete="new-password"></div>
+        <p class="err" id="pwErr" role="alert"></p>
+        <div class="btnrow">
+          <button class="btn primary" type="submit">گۆڕینی پاسوۆرد</button>
+          <button class="btn" type="button" data-act="locknow">ئێستا قفڵی بکە</button>
+        </div>
+      </form>
+      <hr class="divider">
       <div class="setgroup">
         <h3 class="sec" style="font-size:1rem">زمان</h3>
         <p class="sub">زمانی هەموو ئەپەکە دەگۆڕێت.</p>
@@ -457,8 +507,44 @@ section{display:grid;gap:.8rem}
     </form>
   </div>
 
+  <!-- finance sheet -->
+  <div class="sheet-wrap" id="sheetFin" data-act="backdrop" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="finTitle">
+      <h2 class="sheet-title" id="finTitle">باری دارایی</h2>
+      <div id="finBody" style="display:grid;gap:8px"></div>
+      <button class="btn" type="button" data-act="close">داخستن</button>
+    </div>
+  </div>
+
+  <!-- attachment viewer -->
+  <div class="sheet-wrap" id="sheetAtt" data-act="backdrop" hidden>
+    <div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="attName">
+      <h2 class="sheet-title" id="attName" style="overflow-wrap:anywhere"></h2>
+      <div id="attBody"></div>
+      <div class="btnrow">
+        <a class="btn primary" id="attDl" style="flex:1 1 8rem;display:flex;align-items:center;justify-content:center;text-decoration:none">داگرتن</a>
+        <button class="btn" type="button" data-act="attshare">ناردن</button>
+        <button class="btn" type="button" data-act="attclose">داخستن</button>
+      </div>
+    </div>
+  </div>
+
   <div id="printRoot" aria-hidden="true"></div>
   <div class="toast" id="toast" role="status" hidden></div>
+</div>
+
+<div class="lock" id="lock" dir="rtl" lang="ckb">
+  <form id="lockForm" novalidate>
+    <h2 class="sheet-title" id="lockTitle"></h2>
+    <p class="sub" id="lockInfo"></p>
+    <div class="code-box" id="lockCode" hidden></div>
+    <div class="field" id="lkCodeF" hidden><label for="lk-code">کۆدی گەڕاندنەوە</label><input type="text" id="lk-code" autocomplete="off" autocapitalize="characters" dir="ltr"></div>
+    <div class="field" id="lkPwF" hidden><label for="lk-pw" id="lkPwLbl"></label><input type="password" id="lk-pw"></div>
+    <div class="field" id="lkPw2F" hidden><label for="lk-pw2">دووبارەکردنەوەی پاسوۆرد</label><input type="password" id="lk-pw2" autocomplete="new-password"></div>
+    <p class="err" id="lockErr" role="alert"></p>
+    <button class="btn primary" type="submit" id="lockGo"></button>
+    <button class="btn" type="button" id="lockAlt" hidden></button>
+  </form>
 </div>
 
 <script>
@@ -479,7 +565,7 @@ var S = {
   loaded:false, demo:false, store:'pending',
   tab:'list', filter:'active', query:'',
   editingId:null, payId:null, confirmDel:null, importData:null, personView:null, printing:false, printed:{},
-  saving:false, saveErr:false
+  saving:false, saveErr:false, formFiles:[], busy:false
 };
 var docRef = null, saving = false, pending = false, loadTimer = null, lastFocus = null;
 
@@ -502,13 +588,13 @@ var LANGS = {
   de:{dir:'ltr', tag:'de', name:'Deutsch'}
 };
 var LANG = 'ckb';
-var I18N = {"ckb": {"bk_old": "نزیکەی {n} ڕۆژە نوسخەی یەدەگت نەگرتووە. تۆمارەکانت تەنها لەسەر ئەم مۆبایلەن، بۆیە نوسخەیەک دابگرە.", "bk_never": "هێشتا نوسخەی یەدەگت نەگرتووە. تۆمارەکانت تەنها لەسەر ئەم مۆبایلەن، بۆیە نوسخەیەک دابگرە.", "due_over": "دواکەوتووە، {n} ڕۆژ", "due_left": "{n} ڕۆژی ماوە", "due_on": "دانەوە: {d}", "today_line": "ئەمڕۆ: {d}", "person_title": "حیسابی {name}", "rn_info": "ناوی ئێستا: {name} · {n} تۆمار. ناوەکە لە هەموو تۆمارەکانی ئەم کەسە دەگۆڕدرێت.", "rn_hint": "ئەم ناوە پێشتر هەیە ({n} تۆمار). ئەگەر هەڵیبگریت، تۆمارەکان یەکدەگرنەوە و لە یەک حیسابدا دەبن.", "pi_none": "هێشتا چاپ نەکراوە، بۆیە هەموو تۆمارەکان دەچن.", "pi_nochange": "کۆتا چاپ: {dt}. هیچ گۆڕانکارییەک نییە.", "pi_some": "کۆتا چاپ: {dt}. {n} تۆماری نوێ یان گۆڕاو هەیە. دوایین ئەنجام وەک «حیسابی کۆن» دەنووسرێت.", "rep_note_p": "فەرقی ئێستا = حیسابی کۆن + گۆڕانکاری. ئەمە کۆی هەموو حیسابی ئەم کەسەیە.", "rep_note_all": "فەرقی ئێستا = حیسابی کۆن + گۆڕانکاری. ئەمە کۆی هەموو حیسابی هەموو کەسەکانە.", "prev_result_at": "دوایین ئەنجام لە چاپی {dt}", "imp_found": "{n} تۆمار دۆزرایەوە. گێڕانەوە هەموو تۆمارەکانی ئێستات دەگۆڕێت.", "report_footer": "دروستکراوە لەلایەن ئەپلیکەیشنی دەفتەری قەرزەکان. کە لەلایەن (سیروان برهان) ئامادەکراوە.", "toast_pdf": "لە لیستی چاپکەر «Save as PDF» هەڵبژێرە", "ns_noshare": "ناردن لەم ئامێرەدا نییە، فایلەکە دابەزی. لە Files بینێرە", "ns_failed": "ناردن نەکرا، فایلەکە دابەزی. لە Files بینێرە", "grand_note": "تێکڕای فەرقی هەموو پارەکان بە دیناری عێراقی"}, "ar": {"+ تۆمار": "+ سجل", "+ تۆماری نوێ": "+ سجل جديد", "1 دۆلار = چەند دینار؟": "1 دولار = كم دينار؟", "1 یۆرۆ = چەند دۆلار؟": "1 يورو = كم دولار؟", "ئەو قەرزاری منە": "هو مدين لي", "بڕی دراوە": "المبلغ المدفوع", "بڕی پارە": "المبلغ", "بۆ گواستنەوەی تۆمارەکان بۆ مۆبایلێکی تر: لێرە نوسخە دابگرە یان بنێرە، پاشان لەو مۆبایلەی تر «گێڕانەوە لە فایل» دابگرە.": "لنقل السجلات إلى هاتف آخر: احفظ نسخة هنا أو أرسلها، ثم اضغط «الاستعادة من ملف» على الهاتف الآخر.", "بەروار": "التاريخ", "بەرواری دانەوە": "تاريخ السداد", "بەرواری قەرز": "تاريخ الدين", "بەپێی کەس": "حسب الشخص", "تۆمارکردن": "تسجيل", "تۆماری نوێ": "سجل جديد", "تۆمارەکان": "السجلات", "تێبینی گشتی": "ملاحظة عامة", "تەنها نوێ و گۆڕاوەکان، دوای کۆتا چاپ": "الجديد والمعدَّل فقط، بعد آخر طباعة", "جۆری پارە": "العملة", "حیسابی کێ؟": "حساب من؟", "داخستن": "إغلاق", "داگرتنی نوسخەی یەدەگ": "تنزيل نسخة احتياطية", "دراوەتەوەکانیش لەگەڵ بن (کاتێک «هەموو» هەڵبژێردراوە)": "تضمين المسدَّدة أيضًا (عند اختيار «الكل»)", "دروستکردنی PDF": "إنشاء PDF", "دۆلار · USD": "دولار · USD", "دینار · IQD": "دينار · IQD", "دەفتەری قەرزاران": "دفتر الديون", "زمان": "اللغة", "زمانی هەموو ئەپەکە دەگۆڕێت.": "يغيّر لغة التطبيق بالكامل.", "شێوازی پیشاندان": "طريقة العرض", "فایلی PDF دروست دەکرێت، دەتوانیت دایبگریت و چاپی بکەیت.": "سيتم إنشاء ملف PDF يمكنك حفظه وطباعته.", "فایلەکە ڕاستەوخۆ دەچێتە فۆڵدەری Downloadsی ئامێرەکەت.": "يُحفظ الملف مباشرة في مجلد التنزيلات (Downloads) على جهازك.", "لەسەر کۆمپیوتەر دەتوانیت فۆڵدەرەکە هەڵبژێریت.": "على الكمبيوتر يمكنك اختيار المجلد.", "من قەرزارم": "أنا مدين", "ناردنی نوسخە (واتسئاپ، تێلێگرام...)": "إرسال نسخة (واتساب، تيليغرام...)", "ناوی نوێ": "الاسم الجديد", "ناوی کەس": "اسم الشخص", "نرخی گۆڕینەوە تەنها بۆ ئەوەیە کۆی هەموو جۆرەکان بە دۆلار ببینیت. نرخەکان نموونەن، بەپێی نرخی ئەمڕۆ بیانگۆڕە.": "سعر الصرف مخصص فقط لعرض مجموع كل العملات بالدولار. الأسعار أمثلة، فعدّلها حسب سعر اليوم.", "نوسخەی یەدەگ": "نسخة احتياطية", "نوسخەی یەدەگ لەکوێ هەڵبگرم؟": "أين أحفظ النسخة الاحتياطية؟", "هەموو تۆمارەکان": "كل السجلات", "هەموو چاپ بکرێت، یان تەنها ئەوەی دوای کۆتا چاپ؟": "طباعة الكل أم ما بعد آخر طباعة فقط؟", "هەڵبژاردنی شوێن و ئەپ": "اختيار المكان والتطبيق", "هەڵبژاردنی فۆڵدەر و ناو": "اختيار المجلد والاسم", "هەڵبژاردنی ڕەنگی باکگراوند، ڕووناکی و تاریکی بە گوێرەی ڕەنگەکە دیاری دەکات.": "اختيار لون الخلفية يحدد الوضع الفاتح أو الداكن تلقائيًا بحسب اللون.", "هەڵگرتن": "حفظ", "هەڵگرتن لە فۆڵدەری Downloads": "الحفظ في مجلد Downloads", "هەڵگرتنی نرخەکان": "حفظ الأسعار", "پارە دانەوە": "تسديد دفعة", "پاشگەزبوونەوە": "إلغاء", "پەنجەرەی ئەندرۆید دەکرێتەوە و خۆت هەڵدەبژێریت: Google Drive، Files، WhatsApp یان هەر ئەپێکی تر.": "تُفتح نافذة أندرويد وتختار بنفسك: Google Drive أو Files أو WhatsApp أو أي تطبيق آخر.", "چاپ / PDF": "طباعة / PDF", "ڕووناکی و ڕەنگ": "السطوع والألوان", "ڕێکخستنەکان": "الإعدادات", "ڕەنگی ئەپ": "لون التطبيق", "ڕەنگی باکگراوند": "لون الخلفية", "کورتەی هەژمار": "ملخص الحساب", "کێ قەرزارە؟": "من المدين؟", "گۆڕینی ناو": "تغيير الاسم", "گۆڕینی ناوی کەس": "تغيير اسم الشخص", "گێڕانەوە لە فایل": "الاستعادة من ملف", "گەڕان": "بحث", "گەڕان بە ناو یان تێبینی...": "ابحث بالاسم أو الملاحظة...", "گەڕاندنەوەی ڕەنگە ئاساییەکان": "إعادة الألوان الافتراضية", "یۆرۆ · EUR": "يورو · EUR", "ئاراستە": "الاتجاه", "ئاسایی": "افتراضي", "ئەم بڕە لە ماوەی قەرزەکە زیاترە.": "هذا المبلغ أكبر من المتبقي من الدين.", "ئەم فایلە خوێندنەوەی نییە.": "لا يمكن قراءة هذا الملف.", "ئەم کۆیە نزیکەیییە و بە نرخی ڕێکخستنەکان ژمێردراوە.": "هذا المجموع تقريبي ويُحسب بأسعار الصرف في الإعدادات.", "ئەمانە نموونەن بۆ ئەوەی ببینیت ئەپەکە چۆن کار دەکات. هیچیان لە هەژمارەکەتدا نەهەڵگیراون.": "هذه أمثلة لتعرف كيف يعمل التطبيق. لم يُحفظ أي منها في حسابك.", "ئەمڕۆ کاتی دانەوەیە": "اليوم موعد السداد", "ئەوان قەرزاری منن": "مدينون لي", "بارکردن...": "جارٍ التحميل...", "بڕ": "المبلغ", "بڕی قەرز لە بڕی دراوەتەوە کەمترە.": "مبلغ الدين أقل من المبلغ المسدَّد.", "بڕی پارە بە ژمارە بنووسە.": "اكتب المبلغ بالأرقام.", "بەروار:": "التاريخ:", "بەرواری دانەوە نابێت پێش بەرواری قەرز بێت.": "لا يمكن أن يكون تاريخ السداد قبل تاريخ الدين.", "بەرواری دانەوە:": "تاريخ السداد:", "بەرواری قەرز:": "تاريخ الدين:", "بەڵێ، بیسڕەوە": "نعم، احذفه", "تاریک": "داكن", "تۆمار سڕایەوە": "تم حذف السجل", "تۆمار هەڵگیرا": "تم حفظ السجل", "تۆمارکرا: تەواو دراوەتەوە": "سُجّل: تم السداد بالكامل", "تۆماری چالاک": "سجلات نشطة", "تۆمارەکان گەڕێندرانەوە": "تمت استعادة السجلات", "تێبینی": "ملاحظة", "تەنها چالاکەکان": "النشطة فقط", "تەواو دراوەتەوە": "تم السداد بالكامل", "جۆری پارە هەڵبژێرە.": "اختر العملة.", "جێگیرکردن": "تأكيد", "حیسابی کۆن": "الحساب السابق", "خۆکار": "تلقائي", "داگرتن سەرکەوتوو نەبوو": "فشل الحفظ", "دراوەتەوە": "مسدَّد", "دڵنیایت لە سڕینەوە؟": "هل أنت متأكد من الحذف؟", "دینار": "دينار", "دەستپێبکە بە هەژماری خۆت": "ابدأ بحسابك الخاص", "دەستکاری": "تعديل", "دەستکاریکردنی تۆمار": "تعديل السجل", "سڕینەوە": "حذف", "فایلەکە نەخوێنرایەوە.": "تعذّرت قراءة الملف.", "فەرق": "الفرق", "فەرقی ئێستا": "الفرق الحالي", "فەرقی هەموو": "الفرق الإجمالي", "قەرزارم": "أنا مدين", "قەرزاری منە": "مدين لي", "قەرزێک نەمابوو لە کۆتا چاپدا": "لم يكن هناك دين عند آخر طباعة", "لە کۆی": "من أصل", "لەسەر ئامێر هەڵگیرا": "تم الحفظ على الجهاز", "ماوە": "المتبقي", "ماوە:": "المتبقي:", "مێژووی پارەدانەوە": "سجل الدفعات", "ناو": "الاسم", "ناوی نوێ بنووسە.": "اكتب الاسم الجديد.", "ناوی کەس بنووسە.": "اكتب اسم الشخص.", "ناوەکە گۆڕدرا": "تم تغيير الاسم", "ناوەکە گۆڕدرا و تۆمارەکان یەکگیرانەوە": "تم تغيير الاسم ودمج السجلات", "نرخی گۆڕینەوە:": "سعر الصرف:", "نرخەکان هەڵگیران": "تم حفظ الأسعار", "نرخەکان گۆڕدران": "تم تغيير الأسعار", "نموونە": "مثال", "نوسخەی یەدەگ دابەزی": "تم تنزيل النسخة الاحتياطية", "نوسخەی یەدەگ هەڵگیرا": "تم حفظ النسخة الاحتياطية", "نوێ": "جديد", "نەخێر": "لا", "هیچ تۆماری نوێ یان گۆڕاو نییە.": "لا توجد سجلات جديدة أو معدَّلة.", "هیچ تۆمارێک لەگەڵ ئەم گەڕان و فلتەرە نایەتەوە.": "لا توجد سجلات تطابق هذا البحث والتصفية.", "هیچ تۆمارێک نییە.": "لا توجد سجلات.", "هیچ تۆمارێکی دروست لەم فایلەدا نەدۆزرایەوە.": "لم يتم العثور على سجلات صالحة في هذا الملف.", "هیچ حیسابێک نییە.": "لا يوجد حساب.", "هیچ قەرزێک نەماوە": "لا يوجد دين متبقٍ", "هیچ قەرزێکی چالاک نییە.": "لا توجد ديون نشطة.", "هێشتا هیچ تۆمارێکت نییە. دوگمەی «تۆماری نوێ» دابگرە.": "ليس لديك أي سجل بعد. اضغط زر «سجل جديد».", "هەردوو نرخ بە ژمارە بنووسە.": "اكتب السعرين بالأرقام.", "هەموو کەس": "كل الأشخاص", "هەموو، لەگەڵ دراوەکان": "الكل، مع المسدَّدة", "هەڵبژێرە کێ قەرزارە.": "اختر من المدين.", "هەڵدەگیرێت...": "جارٍ الحفظ...", "هەڵنەگیرا": "لم يُحفظ", "هەڵگرتن سەرکەوتوو نەبوو": "فشل الحفظ", "هەڵگرتن سەرکەوتوو نەبوو. شوێنی ئامێرەکە پڕە یان وێبگەڕەکە ڕێگە نادات.": "فشل الحفظ. ذاكرة الجهاز ممتلئة أو أن المتصفح لا يسمح بذلك.", "هەڵگیرا": "تم الحفظ", "پارەدانەوە تۆمار کرا": "تم تسجيل الدفعة", "پارەدانەوە:": "دفعة:", "پارەدانەوەکە سڕایەوە": "تم حذف الدفعة", "چاپکردن لێرە بەردەست نییە": "الطباعة غير متاحة هنا", "ڕووناک": "فاتح", "ڕەنگی تر": "لون آخر", "ژمارەی تۆمار:": "عدد السجلات:", "کورتەی حیسابەکە": "ملخص الحساب", "کۆی هەموو": "المجموع الكلي", "کۆی هەموو بە دۆلار": "المجموع الكلي بالدولار", "گۆڕانکاری ئەم لیستە": "تغيير هذه القائمة", "گۆڕاو": "معدَّل", "یەکسانە": "متعادل", "یەکسانە، قەرزی نەماوە": "متعادل، لا يوجد دين", "چالاک": "نشط", "دواکەوتوو": "متأخر", "هەموو": "الكل", "دۆلار": "دولار", "دیناری عێراقی": "دينار عراقي", "یۆرۆ": "يورو", "bk_old": "لم تحفظ نسخة احتياطية منذ نحو {n} يومًا. سجلاتك على هذا الهاتف فقط، لذا احفظ نسخة.", "bk_never": "لم تحفظ نسخة احتياطية بعد. سجلاتك على هذا الهاتف فقط، لذا احفظ نسخة.", "due_over": "متأخر {n} يومًا", "due_left": "متبقٍ {n} يومًا", "due_on": "السداد: {d}", "today_line": "اليوم: {d}", "person_title": "حساب {name}", "rn_info": "الاسم الحالي: {name} · {n} سجل. سيتغير الاسم في جميع سجلات هذا الشخص.", "rn_hint": "هذا الاسم موجود مسبقًا ({n} سجل). إذا حفظته ستُدمج السجلات في حساب واحد.", "pi_none": "لم تتم الطباعة بعد، لذا ستُطبع كل السجلات.", "pi_nochange": "آخر طباعة: {dt}. لا توجد تغييرات.", "pi_some": "آخر طباعة: {dt}. يوجد {n} سجل جديد أو معدَّل. تُكتب آخر نتيجة باسم «الحساب السابق».", "rep_note_p": "الفرق الحالي = الحساب السابق + التغيير. هذا مجموع حساب هذا الشخص بالكامل.", "rep_note_all": "الفرق الحالي = الحساب السابق + التغيير. هذا مجموع حساب جميع الأشخاص.", "prev_result_at": "آخر نتيجة عند طباعة {dt}", "imp_found": "تم العثور على {n} سجل. الاستعادة ستستبدل كل سجلاتك الحالية.", "report_footer": "أُنشئ بواسطة تطبيق دفتر الديون، من إعداد (سيروان برهان).", "toast_pdf": "اختر «Save as PDF» من قائمة الطابعات", "ns_noshare": "المشاركة غير متاحة على هذا الجهاز، تم تنزيل الملف. أرسله من Files", "ns_failed": "تعذّر الإرسال، تم تنزيل الملف. أرسله من Files", "دێڕی کۆتایی PDF": "سطر في نهاية PDF", "ئەم دەقە لە کۆتایی PDF دا، پێش «دروستکراوە لەلایەن...» دەنووسرێت. بەتاڵی بهێڵە ئەگەر نایەوێت.": "يُكتب هذا النص في نهاية PDF قبل سطر «أُنشئ بواسطة...». اتركه فارغاً إن لم ترده.", "باری گشتی دارایی": "الوضع المالي العام", "grand_note": "مجموع الفروق بالدينار العراقي"}, "en": {"+ تۆمار": "+ Record", "+ تۆماری نوێ": "+ New record", "1 دۆلار = چەند دینار؟": "1 dollar = how many dinars?", "1 یۆرۆ = چەند دۆلار؟": "1 euro = how many dollars?", "ئەو قەرزاری منە": "Owes me", "بڕی دراوە": "Amount paid", "بڕی پارە": "Amount", "بۆ گواستنەوەی تۆمارەکان بۆ مۆبایلێکی تر: لێرە نوسخە دابگرە یان بنێرە، پاشان لەو مۆبایلەی تر «گێڕانەوە لە فایل» دابگرە.": "To move your records to another phone: save or send a backup here, then tap “Restore from file” on the other phone.", "بەروار": "Date", "بەرواری دانەوە": "Due date", "بەرواری قەرز": "Loan date", "بەپێی کەس": "By person", "تۆمارکردن": "Record", "تۆماری نوێ": "New record", "تۆمارەکان": "Records", "تێبینی گشتی": "General note", "تەنها نوێ و گۆڕاوەکان، دوای کۆتا چاپ": "Only new and changed, since the last print", "جۆری پارە": "Currency", "حیسابی کێ؟": "Whose account?", "داخستن": "Close", "داگرتنی نوسخەی یەدەگ": "Download backup", "دراوەتەوەکانیش لەگەڵ بن (کاتێک «هەموو» هەڵبژێردراوە)": "Include paid-back records too (when “All” is selected)", "دروستکردنی PDF": "Create PDF", "دۆلار · USD": "Dollar · USD", "دینار · IQD": "Dinar · IQD", "دەفتەری قەرزاران": "Debt Ledger", "زمان": "Language", "زمانی هەموو ئەپەکە دەگۆڕێت.": "Changes the language of the whole app.", "شێوازی پیشاندان": "View", "فایلی PDF دروست دەکرێت، دەتوانیت دایبگریت و چاپی بکەیت.": "A PDF file is created that you can save and print.", "فایلەکە ڕاستەوخۆ دەچێتە فۆڵدەری Downloadsی ئامێرەکەت.": "The file goes straight to the Downloads folder on your device.", "لەسەر کۆمپیوتەر دەتوانیت فۆڵدەرەکە هەڵبژێریت.": "On a computer you can choose the folder.", "من قەرزارم": "I owe", "ناردنی نوسخە (واتسئاپ، تێلێگرام...)": "Send backup (WhatsApp, Telegram…)", "ناوی نوێ": "New name", "ناوی کەس": "Person’s name", "نرخی گۆڕینەوە تەنها بۆ ئەوەیە کۆی هەموو جۆرەکان بە دۆلار ببینیت. نرخەکان نموونەن، بەپێی نرخی ئەمڕۆ بیانگۆڕە.": "Exchange rates are only used to show the total of all currencies in dollars. The rates are examples; change them to today’s rates.", "نوسخەی یەدەگ": "Backup", "نوسخەی یەدەگ لەکوێ هەڵبگرم؟": "Where should I save the backup?", "هەموو تۆمارەکان": "All records", "هەموو چاپ بکرێت، یان تەنها ئەوەی دوای کۆتا چاپ؟": "Print everything, or only what came after the last print?", "هەڵبژاردنی شوێن و ئەپ": "Choose location and app", "هەڵبژاردنی فۆڵدەر و ناو": "Choose folder and name", "هەڵبژاردنی ڕەنگی باکگراوند، ڕووناکی و تاریکی بە گوێرەی ڕەنگەکە دیاری دەکات.": "Choosing a background colour sets light or dark automatically to match it.", "هەڵگرتن": "Save", "هەڵگرتن لە فۆڵدەری Downloads": "Save to the Downloads folder", "هەڵگرتنی نرخەکان": "Save rates", "پارە دانەوە": "Pay back", "پاشگەزبوونەوە": "Cancel", "پەنجەرەی ئەندرۆید دەکرێتەوە و خۆت هەڵدەبژێریت: Google Drive، Files، WhatsApp یان هەر ئەپێکی تر.": "The Android share window opens and you choose: Google Drive, Files, WhatsApp or any other app.", "چاپ / PDF": "Print / PDF", "ڕووناکی و ڕەنگ": "Light and colour", "ڕێکخستنەکان": "Settings", "ڕەنگی ئەپ": "App colour", "ڕەنگی باکگراوند": "Background colour", "کورتەی هەژمار": "Account summary", "کێ قەرزارە؟": "Who owes?", "گۆڕینی ناو": "Rename", "گۆڕینی ناوی کەس": "Rename person", "گێڕانەوە لە فایل": "Restore from file", "گەڕان": "Search", "گەڕان بە ناو یان تێبینی...": "Search by name or note…", "گەڕاندنەوەی ڕەنگە ئاساییەکان": "Reset colours to default", "یۆرۆ · EUR": "Euro · EUR", "ئاراستە": "Direction", "ئاسایی": "Default", "ئەم بڕە لە ماوەی قەرزەکە زیاترە.": "This amount is more than what is left of the debt.", "ئەم فایلە خوێندنەوەی نییە.": "This file cannot be read.", "ئەم کۆیە نزیکەیییە و بە نرخی ڕێکخستنەکان ژمێردراوە.": "This total is approximate and is calculated with the rates in Settings.", "ئەمانە نموونەن بۆ ئەوەی ببینیت ئەپەکە چۆن کار دەکات. هیچیان لە هەژمارەکەتدا نەهەڵگیراون.": "These are examples so you can see how the app works. None of them are saved in your account.", "ئەمڕۆ کاتی دانەوەیە": "Due today", "ئەوان قەرزاری منن": "They owe me", "بارکردن...": "Loading…", "بڕ": "Amount", "بڕی قەرز لە بڕی دراوەتەوە کەمترە.": "The debt amount is less than the amount already paid back.", "بڕی پارە بە ژمارە بنووسە.": "Enter the amount as a number.", "بەروار:": "Date:", "بەرواری دانەوە نابێت پێش بەرواری قەرز بێت.": "The due date cannot be before the loan date.", "بەرواری دانەوە:": "Due date:", "بەرواری قەرز:": "Loan date:", "بەڵێ، بیسڕەوە": "Yes, delete it", "تاریک": "Dark", "تۆمار سڕایەوە": "Record deleted", "تۆمار هەڵگیرا": "Record saved", "تۆمارکرا: تەواو دراوەتەوە": "Recorded: fully paid back", "تۆماری چالاک": "active records", "تۆمارەکان گەڕێندرانەوە": "Records restored", "تێبینی": "Note", "تەنها چالاکەکان": "Active only", "تەواو دراوەتەوە": "Fully paid back", "جۆری پارە هەڵبژێرە.": "Choose a currency.", "جێگیرکردن": "Apply", "حیسابی کۆن": "Previous balance", "خۆکار": "Auto", "داگرتن سەرکەوتوو نەبوو": "Saving failed", "دراوەتەوە": "Paid back", "دڵنیایت لە سڕینەوە؟": "Are you sure you want to delete?", "دینار": "dinars", "دەستپێبکە بە هەژماری خۆت": "Start your own ledger", "دەستکاری": "Edit", "دەستکاریکردنی تۆمار": "Edit record", "سڕینەوە": "Delete", "فایلەکە نەخوێنرایەوە.": "The file could not be read.", "فەرق": "Difference", "فەرقی ئێستا": "Current difference", "فەرقی هەموو": "Total difference", "قەرزارم": "I owe", "قەرزاری منە": "Owes me", "قەرزێک نەمابوو لە کۆتا چاپدا": "No debt was left at the last print", "لە کۆی": "of", "لەسەر ئامێر هەڵگیرا": "Saved on device", "ماوە": "Remaining", "ماوە:": "Remaining:", "مێژووی پارەدانەوە": "Payment history", "ناو": "Name", "ناوی نوێ بنووسە.": "Enter the new name.", "ناوی کەس بنووسە.": "Enter the person’s name.", "ناوەکە گۆڕدرا": "Name changed", "ناوەکە گۆڕدرا و تۆمارەکان یەکگیرانەوە": "Name changed and records merged", "نرخی گۆڕینەوە:": "Exchange rate:", "نرخەکان هەڵگیران": "Rates saved", "نرخەکان گۆڕدران": "Rates changed", "نموونە": "sample", "نوسخەی یەدەگ دابەزی": "Backup downloaded", "نوسخەی یەدەگ هەڵگیرا": "Backup saved", "نوێ": "New", "نەخێر": "No", "هیچ تۆماری نوێ یان گۆڕاو نییە.": "No new or changed records.", "هیچ تۆمارێک لەگەڵ ئەم گەڕان و فلتەرە نایەتەوە.": "No records match this search and filter.", "هیچ تۆمارێک نییە.": "No records.", "هیچ تۆمارێکی دروست لەم فایلەدا نەدۆزرایەوە.": "No valid records were found in this file.", "هیچ حیسابێک نییە.": "No balance.", "هیچ قەرزێک نەماوە": "No debt left", "هیچ قەرزێکی چالاک نییە.": "No active debts.", "هێشتا هیچ تۆمارێکت نییە. دوگمەی «تۆماری نوێ» دابگرە.": "You have no records yet. Tap “New record”.", "هەردوو نرخ بە ژمارە بنووسە.": "Enter both rates as numbers.", "هەموو کەس": "Everyone", "هەموو، لەگەڵ دراوەکان": "All, including paid back", "هەڵبژێرە کێ قەرزارە.": "Choose who owes.", "هەڵدەگیرێت...": "Saving…", "هەڵنەگیرا": "Not saved", "هەڵگرتن سەرکەوتوو نەبوو": "Saving failed", "هەڵگرتن سەرکەوتوو نەبوو. شوێنی ئامێرەکە پڕە یان وێبگەڕەکە ڕێگە نادات.": "Saving failed. The device storage is full or the browser does not allow it.", "هەڵگیرا": "Saved", "پارەدانەوە تۆمار کرا": "Payment recorded", "پارەدانەوە:": "Payment:", "پارەدانەوەکە سڕایەوە": "Payment deleted", "چاپکردن لێرە بەردەست نییە": "Printing is not available here", "ڕووناک": "Light", "ڕەنگی تر": "Other colour", "ژمارەی تۆمار:": "Number of records:", "کورتەی حیسابەکە": "Account summary", "کۆی هەموو": "Grand total", "کۆی هەموو بە دۆلار": "Grand total in dollars", "گۆڕانکاری ئەم لیستە": "Change in this list", "گۆڕاو": "Changed", "یەکسانە": "Even", "یەکسانە، قەرزی نەماوە": "Even, no debt left", "چالاک": "Active", "دواکەوتوو": "Overdue", "هەموو": "All", "دۆلار": "Dollar", "دیناری عێراقی": "Iraqi dinar", "یۆرۆ": "Euro", "bk_old": "You have not made a backup for about {n} days. Your records are only on this phone, so please save a backup.", "bk_never": "You have not made a backup yet. Your records are only on this phone, so please save a backup.", "due_over": "Overdue by {n} days", "due_left": "{n} days left", "due_on": "Due: {d}", "today_line": "Today: {d}", "person_title": "Account: {name}", "rn_info": "Current name: {name} · {n} records. The name will change in all of this person’s records.", "rn_hint": "This name already exists ({n} records). If you save it, the records will be merged into one account.", "pi_none": "Not printed yet, so all records will be included.", "pi_nochange": "Last print: {dt}. No changes.", "pi_some": "Last print: {dt}. {n} new or changed records. The last result is written as “Previous balance”.", "rep_note_p": "Current difference = previous balance + change. This is the total of this person’s whole account.", "rep_note_all": "Current difference = previous balance + change. This is the total of everyone’s accounts.", "prev_result_at": "Last result at the print of {dt}", "imp_found": "{n} records found. Restoring will replace all your current records.", "report_footer": "Generated by the Debt Ledger app, prepared by (Seerwan Burhan).", "toast_pdf": "Choose “Save as PDF” in the printer list", "ns_noshare": "Sharing is not available on this device; the file was downloaded. Send it from Files", "ns_failed": "Sending failed; the file was downloaded. Send it from Files", "دێڕی کۆتایی PDF": "Extra line at end of PDF", "ئەم دەقە لە کۆتایی PDF دا، پێش «دروستکراوە لەلایەن...» دەنووسرێت. بەتاڵی بهێڵە ئەگەر نایەوێت.": "This text is printed at the end of the PDF, before the \"Generated by…\" line. Leave empty to skip it.", "باری گشتی دارایی": "Overall financial position", "grand_note": "Sum of all differences in Iraqi dinar"}, "de": {"+ تۆمار": "+ Eintrag", "+ تۆماری نوێ": "+ Neuer Eintrag", "1 دۆلار = چەند دینار؟": "1 Dollar = wie viele Dinar?", "1 یۆرۆ = چەند دۆلار؟": "1 Euro = wie viele Dollar?", "ئەو قەرزاری منە": "Schuldet mir", "بڕی دراوە": "Gezahlter Betrag", "بڕی پارە": "Betrag", "بۆ گواستنەوەی تۆمارەکان بۆ مۆبایلێکی تر: لێرە نوسخە دابگرە یان بنێرە، پاشان لەو مۆبایلەی تر «گێڕانەوە لە فایل» دابگرە.": "Um deine Einträge auf ein anderes Handy zu übertragen: Sichere oder sende hier eine Sicherung und tippe dann auf dem anderen Handy auf „Aus Datei wiederherstellen“.", "بەروار": "Datum", "بەرواری دانەوە": "Fälligkeitsdatum", "بەرواری قەرز": "Datum der Schuld", "بەپێی کەس": "Nach Person", "تۆمارکردن": "Buchen", "تۆماری نوێ": "Neuer Eintrag", "تۆمارەکان": "Einträge", "تێبینی گشتی": "Allgemeine Notiz", "تەنها نوێ و گۆڕاوەکان، دوای کۆتا چاپ": "Nur Neues und Geändertes seit dem letzten Druck", "جۆری پارە": "Währung", "حیسابی کێ؟": "Wessen Konto?", "داخستن": "Schließen", "داگرتنی نوسخەی یەدەگ": "Sicherung herunterladen", "دراوەتەوەکانیش لەگەڵ بن (کاتێک «هەموو» هەڵبژێردراوە)": "Auch zurückgezahlte einbeziehen (wenn „Alle“ gewählt ist)", "دروستکردنی PDF": "PDF erstellen", "دۆلار · USD": "Dollar · USD", "دینار · IQD": "Dinar · IQD", "دەفتەری قەرزاران": "Schuldenbuch", "زمان": "Sprache", "زمانی هەموو ئەپەکە دەگۆڕێت.": "Ändert die Sprache der gesamten App.", "شێوازی پیشاندان": "Ansicht", "فایلی PDF دروست دەکرێت، دەتوانیت دایبگریت و چاپی بکەیت.": "Es wird eine PDF-Datei erstellt, die du speichern und drucken kannst.", "فایلەکە ڕاستەوخۆ دەچێتە فۆڵدەری Downloadsی ئامێرەکەت.": "Die Datei landet direkt im Ordner „Downloads“ deines Geräts.", "لەسەر کۆمپیوتەر دەتوانیت فۆڵدەرەکە هەڵبژێریت.": "Am Computer kannst du den Ordner auswählen.", "من قەرزارم": "Ich schulde", "ناردنی نوسخە (واتسئاپ، تێلێگرام...)": "Sicherung senden (WhatsApp, Telegram …)", "ناوی نوێ": "Neuer Name", "ناوی کەس": "Name der Person", "نرخی گۆڕینەوە تەنها بۆ ئەوەیە کۆی هەموو جۆرەکان بە دۆلار ببینیت. نرخەکان نموونەن، بەپێی نرخی ئەمڕۆ بیانگۆڕە.": "Die Wechselkurse dienen nur dazu, die Summe aller Währungen in Dollar anzuzeigen. Die Kurse sind Beispiele – passe sie an den heutigen Kurs an.", "نوسخەی یەدەگ": "Sicherung", "نوسخەی یەدەگ لەکوێ هەڵبگرم؟": "Wo soll die Sicherung gespeichert werden?", "هەموو تۆمارەکان": "Alle Einträge", "هەموو چاپ بکرێت، یان تەنها ئەوەی دوای کۆتا چاپ؟": "Alles drucken oder nur, was seit dem letzten Druck hinzukam?", "هەڵبژاردنی شوێن و ئەپ": "Ort und App wählen", "هەڵبژاردنی فۆڵدەر و ناو": "Ordner und Namen wählen", "هەڵبژاردنی ڕەنگی باکگراوند، ڕووناکی و تاریکی بە گوێرەی ڕەنگەکە دیاری دەکات.": "Die Wahl der Hintergrundfarbe legt je nach Farbe automatisch hell oder dunkel fest.", "هەڵگرتن": "Speichern", "هەڵگرتن لە فۆڵدەری Downloads": "Im Ordner „Downloads“ speichern", "هەڵگرتنی نرخەکان": "Kurse speichern", "پارە دانەوە": "Zurückzahlen", "پاشگەزبوونەوە": "Abbrechen", "پەنجەرەی ئەندرۆید دەکرێتەوە و خۆت هەڵدەبژێریت: Google Drive، Files، WhatsApp یان هەر ئەپێکی تر.": "Das Android-Fenster öffnet sich und du wählst selbst: Google Drive, Files, WhatsApp oder eine andere App.", "چاپ / PDF": "Drucken / PDF", "ڕووناکی و ڕەنگ": "Hell/Dunkel und Farben", "ڕێکخستنەکان": "Einstellungen", "ڕەنگی ئەپ": "App-Farbe", "ڕەنگی باکگراوند": "Hintergrundfarbe", "کورتەی هەژمار": "Kontoübersicht", "کێ قەرزارە؟": "Wer schuldet?", "گۆڕینی ناو": "Umbenennen", "گۆڕینی ناوی کەس": "Person umbenennen", "گێڕانەوە لە فایل": "Aus Datei wiederherstellen", "گەڕان": "Suchen", "گەڕان بە ناو یان تێبینی...": "Nach Name oder Notiz suchen …", "گەڕاندنەوەی ڕەنگە ئاساییەکان": "Standardfarben wiederherstellen", "یۆرۆ · EUR": "Euro · EUR", "ئاراستە": "Richtung", "ئاسایی": "Standard", "ئەم بڕە لە ماوەی قەرزەکە زیاترە.": "Dieser Betrag ist höher als der Restbetrag der Schuld.", "ئەم فایلە خوێندنەوەی نییە.": "Diese Datei kann nicht gelesen werden.", "ئەم کۆیە نزیکەیییە و بە نرخی ڕێکخستنەکان ژمێردراوە.": "Diese Summe ist ungefähr und wird mit den Kursen aus den Einstellungen berechnet.", "ئەمانە نموونەن بۆ ئەوەی ببینیت ئەپەکە چۆن کار دەکات. هیچیان لە هەژمارەکەتدا نەهەڵگیراون.": "Das sind Beispiele, damit du siehst, wie die App funktioniert. Nichts davon wird gespeichert.", "ئەمڕۆ کاتی دانەوەیە": "Heute fällig", "ئەوان قەرزاری منن": "Sie schulden mir", "بارکردن...": "Wird geladen …", "بڕ": "Betrag", "بڕی قەرز لە بڕی دراوەتەوە کەمترە.": "Der Schuldbetrag ist kleiner als der bereits zurückgezahlte Betrag.", "بڕی پارە بە ژمارە بنووسە.": "Gib den Betrag als Zahl ein.", "بەروار:": "Datum:", "بەرواری دانەوە نابێت پێش بەرواری قەرز بێت.": "Das Fälligkeitsdatum darf nicht vor dem Datum der Schuld liegen.", "بەرواری دانەوە:": "Fällig am:", "بەرواری قەرز:": "Datum der Schuld:", "بەڵێ، بیسڕەوە": "Ja, löschen", "تاریک": "Dunkel", "تۆمار سڕایەوە": "Eintrag gelöscht", "تۆمار هەڵگیرا": "Eintrag gespeichert", "تۆمارکرا: تەواو دراوەتەوە": "Verbucht: vollständig zurückgezahlt", "تۆماری چالاک": "aktive Einträge", "تۆمارەکان گەڕێندرانەوە": "Einträge wiederhergestellt", "تێبینی": "Notiz", "تەنها چالاکەکان": "Nur aktive", "تەواو دراوەتەوە": "Vollständig zurückgezahlt", "جۆری پارە هەڵبژێرە.": "Wähle eine Währung.", "جێگیرکردن": "Übernehmen", "حیسابی کۆن": "Vorheriger Saldo", "خۆکار": "Automatisch", "داگرتن سەرکەوتوو نەبوو": "Speichern fehlgeschlagen", "دراوەتەوە": "Zurückgezahlt", "دڵنیایت لە سڕینەوە؟": "Wirklich löschen?", "دینار": "Dinar", "دەستپێبکە بە هەژماری خۆت": "Starte dein eigenes Buch", "دەستکاری": "Bearbeiten", "دەستکاریکردنی تۆمار": "Eintrag bearbeiten", "سڕینەوە": "Löschen", "فایلەکە نەخوێنرایەوە.": "Die Datei konnte nicht gelesen werden.", "فەرق": "Differenz", "فەرقی ئێستا": "Aktuelle Differenz", "فەرقی هەموو": "Gesamtdifferenz", "قەرزارم": "Ich schulde", "قەرزاری منە": "Schuldet mir", "قەرزێک نەمابوو لە کۆتا چاپدا": "Beim letzten Druck war keine Schuld offen", "لە کۆی": "von", "لەسەر ئامێر هەڵگیرا": "Auf dem Gerät gespeichert", "ماوە": "Offen", "ماوە:": "Offen:", "مێژووی پارەدانەوە": "Zahlungsverlauf", "ناو": "Name", "ناوی نوێ بنووسە.": "Gib den neuen Namen ein.", "ناوی کەس بنووسە.": "Gib den Namen der Person ein.", "ناوەکە گۆڕدرا": "Name geändert", "ناوەکە گۆڕدرا و تۆمارەکان یەکگیرانەوە": "Name geändert und Einträge zusammengeführt", "نرخی گۆڕینەوە:": "Wechselkurs:", "نرخەکان هەڵگیران": "Kurse gespeichert", "نرخەکان گۆڕدران": "Kurse geändert", "نموونە": "Beispiel", "نوسخەی یەدەگ دابەزی": "Sicherung heruntergeladen", "نوسخەی یەدەگ هەڵگیرا": "Sicherung gespeichert", "نوێ": "Neu", "نەخێر": "Nein", "هیچ تۆماری نوێ یان گۆڕاو نییە.": "Keine neuen oder geänderten Einträge.", "هیچ تۆمارێک لەگەڵ ئەم گەڕان و فلتەرە نایەتەوە.": "Keine Einträge passen zu dieser Suche und diesem Filter.", "هیچ تۆمارێک نییە.": "Keine Einträge.", "هیچ تۆمارێکی دروست لەم فایلەدا نەدۆزرایەوە.": "In dieser Datei wurden keine gültigen Einträge gefunden.", "هیچ حیسابێک نییە.": "Kein Saldo.", "هیچ قەرزێک نەماوە": "Keine Schulden mehr", "هیچ قەرزێکی چالاک نییە.": "Keine aktiven Schulden.", "هێشتا هیچ تۆمارێکت نییە. دوگمەی «تۆماری نوێ» دابگرە.": "Du hast noch keine Einträge. Tippe auf „Neuer Eintrag“.", "هەردوو نرخ بە ژمارە بنووسە.": "Gib beide Kurse als Zahlen ein.", "هەموو کەس": "Alle Personen", "هەموو، لەگەڵ دراوەکان": "Alle, auch zurückgezahlte", "هەڵبژێرە کێ قەرزارە.": "Wähle, wer schuldet.", "هەڵدەگیرێت...": "Wird gespeichert …", "هەڵنەگیرا": "Nicht gespeichert", "هەڵگرتن سەرکەوتوو نەبوو": "Speichern fehlgeschlagen", "هەڵگرتن سەرکەوتوو نەبوو. شوێنی ئامێرەکە پڕە یان وێبگەڕەکە ڕێگە نادات.": "Speichern fehlgeschlagen. Der Gerätespeicher ist voll oder der Browser erlaubt es nicht.", "هەڵگیرا": "Gespeichert", "پارەدانەوە تۆمار کرا": "Zahlung erfasst", "پارەدانەوە:": "Zahlung:", "پارەدانەوەکە سڕایەوە": "Zahlung gelöscht", "چاپکردن لێرە بەردەست نییە": "Drucken ist hier nicht verfügbar", "ڕووناک": "Hell", "ڕەنگی تر": "Andere Farbe", "ژمارەی تۆمار:": "Anzahl der Einträge:", "کورتەی حیسابەکە": "Kontoübersicht", "کۆی هەموو": "Gesamtsumme", "کۆی هەموو بە دۆلار": "Gesamtsumme in Dollar", "گۆڕانکاری ئەم لیستە": "Änderung in dieser Liste", "گۆڕاو": "Geändert", "یەکسانە": "Ausgeglichen", "یەکسانە، قەرزی نەماوە": "Ausgeglichen, keine Schulden", "چالاک": "Aktiv", "دواکەوتوو": "Überfällig", "هەموو": "Alle", "دۆلار": "Dollar", "دیناری عێراقی": "Irakischer Dinar", "یۆرۆ": "Euro", "bk_old": "Seit etwa {n} Tagen hast du keine Sicherung erstellt. Deine Einträge sind nur auf diesem Handy – bitte erstelle eine Sicherung.", "bk_never": "Du hast noch keine Sicherung erstellt. Deine Einträge sind nur auf diesem Handy – bitte erstelle eine Sicherung.", "due_over": "{n} Tage überfällig", "due_left": "Noch {n} Tage", "due_on": "Fällig: {d}", "today_line": "Heute: {d}", "person_title": "Konto: {name}", "rn_info": "Aktueller Name: {name} · {n} Einträge. Der Name wird in allen Einträgen dieser Person geändert.", "rn_hint": "Diesen Namen gibt es schon ({n} Einträge). Wenn du speicherst, werden die Einträge zu einem Konto zusammengeführt.", "pi_none": "Noch nicht gedruckt, daher werden alle Einträge aufgenommen.", "pi_nochange": "Letzter Druck: {dt}. Keine Änderungen.", "pi_some": "Letzter Druck: {dt}. {n} neue oder geänderte Einträge. Das letzte Ergebnis wird als „Vorheriger Saldo“ ausgewiesen.", "rep_note_p": "Aktuelle Differenz = vorheriger Saldo + Änderung. Das ist die Summe des gesamten Kontos dieser Person.", "rep_note_all": "Aktuelle Differenz = vorheriger Saldo + Änderung. Das ist die Summe aller Konten aller Personen.", "prev_result_at": "Letztes Ergebnis beim Druck vom {dt}", "imp_found": "{n} Einträge gefunden. Das Wiederherstellen ersetzt alle aktuellen Einträge.", "report_footer": "Erstellt mit der App „Schuldenbuch“, vorbereitet von (Seerwan Burhan).", "toast_pdf": "Wähle in der Druckerliste „Als PDF speichern“ (Save as PDF)", "ns_noshare": "Teilen ist auf diesem Gerät nicht möglich, die Datei wurde heruntergeladen. Sende sie aus Files", "ns_failed": "Senden fehlgeschlagen, die Datei wurde heruntergeladen. Sende sie aus Files", "دێڕی کۆتایی PDF": "Zusätzliche Zeile am Ende des PDFs", "ئەم دەقە لە کۆتایی PDF دا، پێش «دروستکراوە لەلایەن...» دەنووسرێت. بەتاڵی بهێڵە ئەگەر نایەوێت.": "Dieser Text steht am Ende des PDFs vor der Zeile „Erstellt mit…“. Leer lassen, wenn nicht gewünscht.", "باری گشتی دارایی": "Gesamte Finanzlage", "grand_note": "Summe aller Differenzen in irakischen Dinar"}};
+var I18N = {"ckb": {"bk_old": "نزیکەی {n} ڕۆژە نوسخەی یەدەگت نەگرتووە. تۆمارەکانت تەنها لەسەر ئەم مۆبایلەن، بۆیە نوسخەیەک دابگرە.", "bk_never": "هێشتا نوسخەی یەدەگت نەگرتووە. تۆمارەکانت تەنها لەسەر ئەم مۆبایلەن، بۆیە نوسخەیەک دابگرە.", "due_over": "دواکەوتووە، {n} ڕۆژ", "due_left": "{n} ڕۆژی ماوە", "due_on": "دانەوە: {d}", "today_line": "ئەمڕۆ: {d}", "person_title": "حیسابی {name}", "rn_info": "ناوی ئێستا: {name} · {n} تۆمار. ناوەکە لە هەموو تۆمارەکانی ئەم کەسە دەگۆڕدرێت.", "rn_hint": "ئەم ناوە پێشتر هەیە ({n} تۆمار). ئەگەر هەڵیبگریت، تۆمارەکان یەکدەگرنەوە و لە یەک حیسابدا دەبن.", "pi_none": "هێشتا چاپ نەکراوە، بۆیە هەموو تۆمارەکان دەچن.", "pi_nochange": "کۆتا چاپ: {dt}. هیچ گۆڕانکارییەک نییە.", "pi_some": "کۆتا چاپ: {dt}. {n} تۆماری نوێ یان گۆڕاو هەیە. دوایین ئەنجام وەک «حیسابی کۆن» دەنووسرێت.", "rep_note_p": "فەرقی ئێستا = حیسابی کۆن + گۆڕانکاری. ئەمە کۆی هەموو حیسابی ئەم کەسەیە.", "rep_note_all": "فەرقی ئێستا = حیسابی کۆن + گۆڕانکاری. ئەمە کۆی هەموو حیسابی هەموو کەسەکانە.", "prev_result_at": "دوایین ئەنجام لە چاپی {dt}", "imp_found": "{n} تۆمار دۆزرایەوە. گێڕانەوە هەموو تۆمارەکانی ئێستات دەگۆڕێت.", "report_footer": "دروستکراوە لەلایەن ئەپلیکەیشنی دەفتەری قەرزەکان. کە لەلایەن (سیروان برهان) ئامادەکراوە.", "toast_pdf": "لە لیستی چاپکەر «Save as PDF» هەڵبژێرە", "ns_noshare": "ناردن لەم ئامێرەدا نییە، فایلەکە دابەزی. لە Files بینێرە", "ns_failed": "ناردن نەکرا، فایلەکە دابەزی. لە Files بینێرە", "grand_note": "تێکڕای فەرقی هەموو پارەکان بە دیناری عێراقی"}, "ar": {"+ تۆمار": "+ سجل", "+ تۆماری نوێ": "+ سجل جديد", "1 دۆلار = چەند دینار؟": "1 دولار = كم دينار؟", "1 یۆرۆ = چەند دۆلار؟": "1 يورو = كم دولار؟", "ئەو قەرزاری منە": "هو مدين لي", "بڕی دراوە": "المبلغ المدفوع", "بڕی پارە": "المبلغ", "بۆ گواستنەوەی تۆمارەکان بۆ مۆبایلێکی تر: لێرە نوسخە دابگرە یان بنێرە، پاشان لەو مۆبایلەی تر «گێڕانەوە لە فایل» دابگرە.": "لنقل السجلات إلى هاتف آخر: احفظ نسخة هنا أو أرسلها، ثم اضغط «الاستعادة من ملف» على الهاتف الآخر.", "بەروار": "التاريخ", "بەرواری دانەوە": "تاريخ السداد", "بەرواری قەرز": "تاريخ الدين", "بەپێی کەس": "حسب الشخص", "تۆمارکردن": "تسجيل", "تۆماری نوێ": "سجل جديد", "تۆمارەکان": "السجلات", "تێبینی گشتی": "ملاحظة عامة", "تەنها نوێ و گۆڕاوەکان، دوای کۆتا چاپ": "الجديد والمعدَّل فقط، بعد آخر طباعة", "جۆری پارە": "العملة", "حیسابی کێ؟": "حساب من؟", "داخستن": "إغلاق", "داگرتنی نوسخەی یەدەگ": "تنزيل نسخة احتياطية", "دراوەتەوەکانیش لەگەڵ بن (کاتێک «هەموو» هەڵبژێردراوە)": "تضمين المسدَّدة أيضًا (عند اختيار «الكل»)", "دروستکردنی PDF": "إنشاء PDF", "دۆلار · USD": "دولار · USD", "دینار · IQD": "دينار · IQD", "دەفتەری قەرزاران": "دفتر الديون", "زمان": "اللغة", "زمانی هەموو ئەپەکە دەگۆڕێت.": "يغيّر لغة التطبيق بالكامل.", "شێوازی پیشاندان": "طريقة العرض", "فایلی PDF دروست دەکرێت، دەتوانیت دایبگریت و چاپی بکەیت.": "سيتم إنشاء ملف PDF يمكنك حفظه وطباعته.", "فایلەکە ڕاستەوخۆ دەچێتە فۆڵدەری Downloadsی ئامێرەکەت.": "يُحفظ الملف مباشرة في مجلد التنزيلات (Downloads) على جهازك.", "لەسەر کۆمپیوتەر دەتوانیت فۆڵدەرەکە هەڵبژێریت.": "على الكمبيوتر يمكنك اختيار المجلد.", "من قەرزارم": "أنا مدين", "ناردنی نوسخە (واتسئاپ، تێلێگرام...)": "إرسال نسخة (واتساب، تيليغرام...)", "ناوی نوێ": "الاسم الجديد", "ناوی کەس": "اسم الشخص", "نرخی گۆڕینەوە تەنها بۆ ئەوەیە کۆی هەموو جۆرەکان بە دۆلار ببینیت. نرخەکان نموونەن، بەپێی نرخی ئەمڕۆ بیانگۆڕە.": "سعر الصرف مخصص فقط لعرض مجموع كل العملات بالدولار. الأسعار أمثلة، فعدّلها حسب سعر اليوم.", "نوسخەی یەدەگ": "نسخة احتياطية", "نوسخەی یەدەگ لەکوێ هەڵبگرم؟": "أين أحفظ النسخة الاحتياطية؟", "هەموو تۆمارەکان": "كل السجلات", "هەموو چاپ بکرێت، یان تەنها ئەوەی دوای کۆتا چاپ؟": "طباعة الكل أم ما بعد آخر طباعة فقط؟", "هەڵبژاردنی شوێن و ئەپ": "اختيار المكان والتطبيق", "هەڵبژاردنی فۆڵدەر و ناو": "اختيار المجلد والاسم", "هەڵبژاردنی ڕەنگی باکگراوند، ڕووناکی و تاریکی بە گوێرەی ڕەنگەکە دیاری دەکات.": "اختيار لون الخلفية يحدد الوضع الفاتح أو الداكن تلقائيًا بحسب اللون.", "هەڵگرتن": "حفظ", "هەڵگرتن لە فۆڵدەری Downloads": "الحفظ في مجلد Downloads", "هەڵگرتنی نرخەکان": "حفظ الأسعار", "پارە دانەوە": "تسديد دفعة", "پاشگەزبوونەوە": "إلغاء", "پەنجەرەی ئەندرۆید دەکرێتەوە و خۆت هەڵدەبژێریت: Google Drive، Files، WhatsApp یان هەر ئەپێکی تر.": "تُفتح نافذة أندرويد وتختار بنفسك: Google Drive أو Files أو WhatsApp أو أي تطبيق آخر.", "چاپ / PDF": "طباعة / PDF", "ڕووناکی و ڕەنگ": "السطوع والألوان", "ڕێکخستنەکان": "الإعدادات", "ڕەنگی ئەپ": "لون التطبيق", "ڕەنگی باکگراوند": "لون الخلفية", "کورتەی هەژمار": "ملخص الحساب", "کێ قەرزارە؟": "من المدين؟", "گۆڕینی ناو": "تغيير الاسم", "گۆڕینی ناوی کەس": "تغيير اسم الشخص", "گێڕانەوە لە فایل": "الاستعادة من ملف", "گەڕان": "بحث", "گەڕان بە ناو یان تێبینی...": "ابحث بالاسم أو الملاحظة...", "گەڕاندنەوەی ڕەنگە ئاساییەکان": "إعادة الألوان الافتراضية", "یۆرۆ · EUR": "يورو · EUR", "ئاراستە": "الاتجاه", "ئاسایی": "افتراضي", "ئەم بڕە لە ماوەی قەرزەکە زیاترە.": "هذا المبلغ أكبر من المتبقي من الدين.", "ئەم فایلە خوێندنەوەی نییە.": "لا يمكن قراءة هذا الملف.", "ئەم کۆیە نزیکەیییە و بە نرخی ڕێکخستنەکان ژمێردراوە.": "هذا المجموع تقريبي ويُحسب بأسعار الصرف في الإعدادات.", "ئەمانە نموونەن بۆ ئەوەی ببینیت ئەپەکە چۆن کار دەکات. هیچیان لە هەژمارەکەتدا نەهەڵگیراون.": "هذه أمثلة لتعرف كيف يعمل التطبيق. لم يُحفظ أي منها في حسابك.", "ئەمڕۆ کاتی دانەوەیە": "اليوم موعد السداد", "ئەوان قەرزاری منن": "مدينون لي", "بارکردن...": "جارٍ التحميل...", "بڕ": "المبلغ", "بڕی قەرز لە بڕی دراوەتەوە کەمترە.": "مبلغ الدين أقل من المبلغ المسدَّد.", "بڕی پارە بە ژمارە بنووسە.": "اكتب المبلغ بالأرقام.", "بەروار:": "التاريخ:", "بەرواری دانەوە نابێت پێش بەرواری قەرز بێت.": "لا يمكن أن يكون تاريخ السداد قبل تاريخ الدين.", "بەرواری دانەوە:": "تاريخ السداد:", "بەرواری قەرز:": "تاريخ الدين:", "بەڵێ، بیسڕەوە": "نعم، احذفه", "تاریک": "داكن", "تۆمار سڕایەوە": "تم حذف السجل", "تۆمار هەڵگیرا": "تم حفظ السجل", "تۆمارکرا: تەواو دراوەتەوە": "سُجّل: تم السداد بالكامل", "تۆماری چالاک": "سجلات نشطة", "تۆمارەکان گەڕێندرانەوە": "تمت استعادة السجلات", "تێبینی": "ملاحظة", "تەنها چالاکەکان": "النشطة فقط", "تەواو دراوەتەوە": "تم السداد بالكامل", "جۆری پارە هەڵبژێرە.": "اختر العملة.", "جێگیرکردن": "تأكيد", "حیسابی کۆن": "الحساب السابق", "خۆکار": "تلقائي", "داگرتن سەرکەوتوو نەبوو": "فشل الحفظ", "دراوەتەوە": "مسدَّد", "دڵنیایت لە سڕینەوە؟": "هل أنت متأكد من الحذف؟", "دینار": "دينار", "دەستپێبکە بە هەژماری خۆت": "ابدأ بحسابك الخاص", "دەستکاری": "تعديل", "دەستکاریکردنی تۆمار": "تعديل السجل", "سڕینەوە": "حذف", "فایلەکە نەخوێنرایەوە.": "تعذّرت قراءة الملف.", "فەرق": "الفرق", "فەرقی ئێستا": "الفرق الحالي", "فەرقی هەموو": "الفرق الإجمالي", "قەرزارم": "أنا مدين", "قەرزاری منە": "مدين لي", "قەرزێک نەمابوو لە کۆتا چاپدا": "لم يكن هناك دين عند آخر طباعة", "لە کۆی": "من أصل", "لەسەر ئامێر هەڵگیرا": "تم الحفظ على الجهاز", "ماوە": "المتبقي", "ماوە:": "المتبقي:", "مێژووی پارەدانەوە": "سجل الدفعات", "ناو": "الاسم", "ناوی نوێ بنووسە.": "اكتب الاسم الجديد.", "ناوی کەس بنووسە.": "اكتب اسم الشخص.", "ناوەکە گۆڕدرا": "تم تغيير الاسم", "ناوەکە گۆڕدرا و تۆمارەکان یەکگیرانەوە": "تم تغيير الاسم ودمج السجلات", "نرخی گۆڕینەوە:": "سعر الصرف:", "نرخەکان هەڵگیران": "تم حفظ الأسعار", "نرخەکان گۆڕدران": "تم تغيير الأسعار", "نموونە": "مثال", "نوسخەی یەدەگ دابەزی": "تم تنزيل النسخة الاحتياطية", "نوسخەی یەدەگ هەڵگیرا": "تم حفظ النسخة الاحتياطية", "نوێ": "جديد", "نەخێر": "لا", "هیچ تۆماری نوێ یان گۆڕاو نییە.": "لا توجد سجلات جديدة أو معدَّلة.", "هیچ تۆمارێک لەگەڵ ئەم گەڕان و فلتەرە نایەتەوە.": "لا توجد سجلات تطابق هذا البحث والتصفية.", "هیچ تۆمارێک نییە.": "لا توجد سجلات.", "هیچ تۆمارێکی دروست لەم فایلەدا نەدۆزرایەوە.": "لم يتم العثور على سجلات صالحة في هذا الملف.", "هیچ حیسابێک نییە.": "لا يوجد حساب.", "هیچ قەرزێک نەماوە": "لا يوجد دين متبقٍ", "هیچ قەرزێکی چالاک نییە.": "لا توجد ديون نشطة.", "هێشتا هیچ تۆمارێکت نییە. دوگمەی «تۆماری نوێ» دابگرە.": "ليس لديك أي سجل بعد. اضغط زر «سجل جديد».", "هەردوو نرخ بە ژمارە بنووسە.": "اكتب السعرين بالأرقام.", "هەموو کەس": "كل الأشخاص", "هەموو، لەگەڵ دراوەکان": "الكل، مع المسدَّدة", "هەڵبژێرە کێ قەرزارە.": "اختر من المدين.", "هەڵدەگیرێت...": "جارٍ الحفظ...", "هەڵنەگیرا": "لم يُحفظ", "هەڵگرتن سەرکەوتوو نەبوو": "فشل الحفظ", "هەڵگرتن سەرکەوتوو نەبوو. شوێنی ئامێرەکە پڕە یان وێبگەڕەکە ڕێگە نادات.": "فشل الحفظ. ذاكرة الجهاز ممتلئة أو أن المتصفح لا يسمح بذلك.", "هەڵگیرا": "تم الحفظ", "پارەدانەوە تۆمار کرا": "تم تسجيل الدفعة", "پارەدانەوە:": "دفعة:", "پارەدانەوەکە سڕایەوە": "تم حذف الدفعة", "چاپکردن لێرە بەردەست نییە": "الطباعة غير متاحة هنا", "ڕووناک": "فاتح", "ڕەنگی تر": "لون آخر", "ژمارەی تۆمار:": "عدد السجلات:", "کورتەی حیسابەکە": "ملخص الحساب", "کۆی هەموو": "المجموع الكلي", "کۆی هەموو بە دۆلار": "المجموع الكلي بالدولار", "گۆڕانکاری ئەم لیستە": "تغيير هذه القائمة", "گۆڕاو": "معدَّل", "یەکسانە": "متعادل", "یەکسانە، قەرزی نەماوە": "متعادل، لا يوجد دين", "چالاک": "نشط", "دواکەوتوو": "متأخر", "هەموو": "الكل", "دۆلار": "دولار", "دیناری عێراقی": "دينار عراقي", "یۆرۆ": "يورو", "bk_old": "لم تحفظ نسخة احتياطية منذ نحو {n} يومًا. سجلاتك على هذا الهاتف فقط، لذا احفظ نسخة.", "bk_never": "لم تحفظ نسخة احتياطية بعد. سجلاتك على هذا الهاتف فقط، لذا احفظ نسخة.", "due_over": "متأخر {n} يومًا", "due_left": "متبقٍ {n} يومًا", "due_on": "السداد: {d}", "today_line": "اليوم: {d}", "person_title": "حساب {name}", "rn_info": "الاسم الحالي: {name} · {n} سجل. سيتغير الاسم في جميع سجلات هذا الشخص.", "rn_hint": "هذا الاسم موجود مسبقًا ({n} سجل). إذا حفظته ستُدمج السجلات في حساب واحد.", "pi_none": "لم تتم الطباعة بعد، لذا ستُطبع كل السجلات.", "pi_nochange": "آخر طباعة: {dt}. لا توجد تغييرات.", "pi_some": "آخر طباعة: {dt}. يوجد {n} سجل جديد أو معدَّل. تُكتب آخر نتيجة باسم «الحساب السابق».", "rep_note_p": "الفرق الحالي = الحساب السابق + التغيير. هذا مجموع حساب هذا الشخص بالكامل.", "rep_note_all": "الفرق الحالي = الحساب السابق + التغيير. هذا مجموع حساب جميع الأشخاص.", "prev_result_at": "آخر نتيجة عند طباعة {dt}", "imp_found": "تم العثور على {n} سجل. الاستعادة ستستبدل كل سجلاتك الحالية.", "report_footer": "أُنشئ بواسطة تطبيق دفتر الديون، من إعداد (سيروان برهان).", "toast_pdf": "اختر «Save as PDF» من قائمة الطابعات", "ns_noshare": "المشاركة غير متاحة على هذا الجهاز، تم تنزيل الملف. أرسله من Files", "ns_failed": "تعذّر الإرسال، تم تنزيل الملف. أرسله من Files", "دێڕی کۆتایی PDF": "سطر في نهاية PDF", "ئەم دەقە لە کۆتایی PDF دا، پێش «دروستکراوە لەلایەن...» دەنووسرێت. بەتاڵی بهێڵە ئەگەر نایەوێت.": "يُكتب هذا النص في نهاية PDF قبل سطر «أُنشئ بواسطة...». اتركه فارغاً إن لم ترده.", "باری گشتی دارایی": "الوضع المالي العام", "grand_note": "مجموع الفروق بالدينار العراقي", "باری دارایی": "الوضع المالي", "کۆی گشتی بە دینار": "المجموع بالدينار", "بەڵگە و پسوولە (وێنە یان PDF)": "الإثباتات والوصولات (صورة أو PDF)", "وێنە بگرە": "التقط صورة", "هەڵبژاردنی وێنە یان PDF": "اختيار صورة أو PDF", "پاشکۆ:": "المرفقات:", "پاشکۆکە هەڵنەگیرا. لەوانەیە شوێنی ئامێرەکە پڕ بێت.": "لم يُحفظ المرفق. قد تكون مساحة الجهاز ممتلئة.", "فایلەکە لە 10MB گەورەترە.": "الملف أكبر من 10MB.", "تەنها وێنە یان PDF زیاد دەکرێت.": "يمكن إضافة صورة أو PDF فقط.", "فایلەکە لەسەر ئەم ئامێرە نەدۆزرایەوە.": "الملف غير موجود على هذا الجهاز.", "بۆ بینینی PDF، دایبگرە یان بینێرە بۆ ئەپێکی تر.": "لعرض ملف PDF، نزّله أو أرسله إلى تطبيق آخر.", "ناردن لێرە بەردەست نییە. دایبگرە.": "الإرسال غير متاح هنا. نزّل الملف.", "داگرتن": "تنزيل", "ناردن": "إرسال", "گۆڕینی پاسوۆرد": "تغيير كلمة المرور", "پاسوۆردی ئێستا": "كلمة المرور الحالية", "پاسوۆردی نوێ": "كلمة المرور الجديدة", "دووبارەکردنەوەی پاسوۆردی نوێ": "تأكيد كلمة المرور الجديدة", "ئێستا قفڵی بکە": "اقفل الآن", "کۆدی گەڕاندنەوە": "رمز الاستعادة", "دووبارەکردنەوەی پاسوۆرد": "تأكيد كلمة المرور", "پاسوۆردێک دابنێ": "عيّن كلمة مرور", "گەڕاندنەوەی پاسوۆرد": "استعادة كلمة المرور", "بۆ پاراستنی تۆمارەکانت، پاسوۆردێک دابنێ (لانیکەم 4 پیت یان ژمارە).": "لحماية سجلاتك، عيّن كلمة مرور (4 أحرف أو أرقام على الأقل).", "ئەم کۆدە بنووسەوە و لە شوێنێکی پارێزراو هەڵیبگرە. ئەگەر پاسوۆردت لەبیر چوو، تەنها بەمە دەتوانیت بیگەڕێنیتەوە.": "اكتب هذا الرمز واحفظه في مكان آمن. إذا نسيت كلمة المرور فلا يمكن استعادتها إلا به.", "پاسوۆرد": "كلمة المرور", "کردنەوە": "فتح", "نووسیمەوە، بەردەوام بە": "كتبته، متابعة", "پاسوۆردم لەبیر چووە": "نسيت كلمة المرور", "چەند چرکەیەک چاوەڕێ بکە و دووبارە هەوڵ بدەوە.": "انتظر بضع ثوانٍ ثم حاول مجدداً.", "پاسوۆرد هەڵەیە.": "كلمة المرور خاطئة.", "کۆدی گەڕاندنەوە هەڵەیە.": "رمز الاستعادة خاطئ.", "پاسوۆرد دەبێت لانیکەم 4 پیت یان ژمارە بێت.": "يجب أن تكون كلمة المرور 4 خانات على الأقل.", "دوو پاسوۆردەکە وەک یەک نین.": "كلمتا المرور غير متطابقتين.", "پاسوۆردی ئێستا هەڵەیە.": "كلمة المرور الحالية خاطئة.", "پاسوۆرد گۆڕدرا": "تم تغيير كلمة المرور"}, "en": {"+ تۆمار": "+ Record", "+ تۆماری نوێ": "+ New record", "1 دۆلار = چەند دینار؟": "1 dollar = how many dinars?", "1 یۆرۆ = چەند دۆلار؟": "1 euro = how many dollars?", "ئەو قەرزاری منە": "Owes me", "بڕی دراوە": "Amount paid", "بڕی پارە": "Amount", "بۆ گواستنەوەی تۆمارەکان بۆ مۆبایلێکی تر: لێرە نوسخە دابگرە یان بنێرە، پاشان لەو مۆبایلەی تر «گێڕانەوە لە فایل» دابگرە.": "To move your records to another phone: save or send a backup here, then tap “Restore from file” on the other phone.", "بەروار": "Date", "بەرواری دانەوە": "Due date", "بەرواری قەرز": "Loan date", "بەپێی کەس": "By person", "تۆمارکردن": "Record", "تۆماری نوێ": "New record", "تۆمارەکان": "Records", "تێبینی گشتی": "General note", "تەنها نوێ و گۆڕاوەکان، دوای کۆتا چاپ": "Only new and changed, since the last print", "جۆری پارە": "Currency", "حیسابی کێ؟": "Whose account?", "داخستن": "Close", "داگرتنی نوسخەی یەدەگ": "Download backup", "دراوەتەوەکانیش لەگەڵ بن (کاتێک «هەموو» هەڵبژێردراوە)": "Include paid-back records too (when “All” is selected)", "دروستکردنی PDF": "Create PDF", "دۆلار · USD": "Dollar · USD", "دینار · IQD": "Dinar · IQD", "دەفتەری قەرزاران": "Debt Ledger", "زمان": "Language", "زمانی هەموو ئەپەکە دەگۆڕێت.": "Changes the language of the whole app.", "شێوازی پیشاندان": "View", "فایلی PDF دروست دەکرێت، دەتوانیت دایبگریت و چاپی بکەیت.": "A PDF file is created that you can save and print.", "فایلەکە ڕاستەوخۆ دەچێتە فۆڵدەری Downloadsی ئامێرەکەت.": "The file goes straight to the Downloads folder on your device.", "لەسەر کۆمپیوتەر دەتوانیت فۆڵدەرەکە هەڵبژێریت.": "On a computer you can choose the folder.", "من قەرزارم": "I owe", "ناردنی نوسخە (واتسئاپ، تێلێگرام...)": "Send backup (WhatsApp, Telegram…)", "ناوی نوێ": "New name", "ناوی کەس": "Person’s name", "نرخی گۆڕینەوە تەنها بۆ ئەوەیە کۆی هەموو جۆرەکان بە دۆلار ببینیت. نرخەکان نموونەن، بەپێی نرخی ئەمڕۆ بیانگۆڕە.": "Exchange rates are only used to show the total of all currencies in dollars. The rates are examples; change them to today’s rates.", "نوسخەی یەدەگ": "Backup", "نوسخەی یەدەگ لەکوێ هەڵبگرم؟": "Where should I save the backup?", "هەموو تۆمارەکان": "All records", "هەموو چاپ بکرێت، یان تەنها ئەوەی دوای کۆتا چاپ؟": "Print everything, or only what came after the last print?", "هەڵبژاردنی شوێن و ئەپ": "Choose location and app", "هەڵبژاردنی فۆڵدەر و ناو": "Choose folder and name", "هەڵبژاردنی ڕەنگی باکگراوند، ڕووناکی و تاریکی بە گوێرەی ڕەنگەکە دیاری دەکات.": "Choosing a background colour sets light or dark automatically to match it.", "هەڵگرتن": "Save", "هەڵگرتن لە فۆڵدەری Downloads": "Save to the Downloads folder", "هەڵگرتنی نرخەکان": "Save rates", "پارە دانەوە": "Pay back", "پاشگەزبوونەوە": "Cancel", "پەنجەرەی ئەندرۆید دەکرێتەوە و خۆت هەڵدەبژێریت: Google Drive، Files، WhatsApp یان هەر ئەپێکی تر.": "The Android share window opens and you choose: Google Drive, Files, WhatsApp or any other app.", "چاپ / PDF": "Print / PDF", "ڕووناکی و ڕەنگ": "Light and colour", "ڕێکخستنەکان": "Settings", "ڕەنگی ئەپ": "App colour", "ڕەنگی باکگراوند": "Background colour", "کورتەی هەژمار": "Account summary", "کێ قەرزارە؟": "Who owes?", "گۆڕینی ناو": "Rename", "گۆڕینی ناوی کەس": "Rename person", "گێڕانەوە لە فایل": "Restore from file", "گەڕان": "Search", "گەڕان بە ناو یان تێبینی...": "Search by name or note…", "گەڕاندنەوەی ڕەنگە ئاساییەکان": "Reset colours to default", "یۆرۆ · EUR": "Euro · EUR", "ئاراستە": "Direction", "ئاسایی": "Default", "ئەم بڕە لە ماوەی قەرزەکە زیاترە.": "This amount is more than what is left of the debt.", "ئەم فایلە خوێندنەوەی نییە.": "This file cannot be read.", "ئەم کۆیە نزیکەیییە و بە نرخی ڕێکخستنەکان ژمێردراوە.": "This total is approximate and is calculated with the rates in Settings.", "ئەمانە نموونەن بۆ ئەوەی ببینیت ئەپەکە چۆن کار دەکات. هیچیان لە هەژمارەکەتدا نەهەڵگیراون.": "These are examples so you can see how the app works. None of them are saved in your account.", "ئەمڕۆ کاتی دانەوەیە": "Due today", "ئەوان قەرزاری منن": "They owe me", "بارکردن...": "Loading…", "بڕ": "Amount", "بڕی قەرز لە بڕی دراوەتەوە کەمترە.": "The debt amount is less than the amount already paid back.", "بڕی پارە بە ژمارە بنووسە.": "Enter the amount as a number.", "بەروار:": "Date:", "بەرواری دانەوە نابێت پێش بەرواری قەرز بێت.": "The due date cannot be before the loan date.", "بەرواری دانەوە:": "Due date:", "بەرواری قەرز:": "Loan date:", "بەڵێ، بیسڕەوە": "Yes, delete it", "تاریک": "Dark", "تۆمار سڕایەوە": "Record deleted", "تۆمار هەڵگیرا": "Record saved", "تۆمارکرا: تەواو دراوەتەوە": "Recorded: fully paid back", "تۆماری چالاک": "active records", "تۆمارەکان گەڕێندرانەوە": "Records restored", "تێبینی": "Note", "تەنها چالاکەکان": "Active only", "تەواو دراوەتەوە": "Fully paid back", "جۆری پارە هەڵبژێرە.": "Choose a currency.", "جێگیرکردن": "Apply", "حیسابی کۆن": "Previous balance", "خۆکار": "Auto", "داگرتن سەرکەوتوو نەبوو": "Saving failed", "دراوەتەوە": "Paid back", "دڵنیایت لە سڕینەوە؟": "Are you sure you want to delete?", "دینار": "dinars", "دەستپێبکە بە هەژماری خۆت": "Start your own ledger", "دەستکاری": "Edit", "دەستکاریکردنی تۆمار": "Edit record", "سڕینەوە": "Delete", "فایلەکە نەخوێنرایەوە.": "The file could not be read.", "فەرق": "Difference", "فەرقی ئێستا": "Current difference", "فەرقی هەموو": "Total difference", "قەرزارم": "I owe", "قەرزاری منە": "Owes me", "قەرزێک نەمابوو لە کۆتا چاپدا": "No debt was left at the last print", "لە کۆی": "of", "لەسەر ئامێر هەڵگیرا": "Saved on device", "ماوە": "Remaining", "ماوە:": "Remaining:", "مێژووی پارەدانەوە": "Payment history", "ناو": "Name", "ناوی نوێ بنووسە.": "Enter the new name.", "ناوی کەس بنووسە.": "Enter the person’s name.", "ناوەکە گۆڕدرا": "Name changed", "ناوەکە گۆڕدرا و تۆمارەکان یەکگیرانەوە": "Name changed and records merged", "نرخی گۆڕینەوە:": "Exchange rate:", "نرخەکان هەڵگیران": "Rates saved", "نرخەکان گۆڕدران": "Rates changed", "نموونە": "sample", "نوسخەی یەدەگ دابەزی": "Backup downloaded", "نوسخەی یەدەگ هەڵگیرا": "Backup saved", "نوێ": "New", "نەخێر": "No", "هیچ تۆماری نوێ یان گۆڕاو نییە.": "No new or changed records.", "هیچ تۆمارێک لەگەڵ ئەم گەڕان و فلتەرە نایەتەوە.": "No records match this search and filter.", "هیچ تۆمارێک نییە.": "No records.", "هیچ تۆمارێکی دروست لەم فایلەدا نەدۆزرایەوە.": "No valid records were found in this file.", "هیچ حیسابێک نییە.": "No balance.", "هیچ قەرزێک نەماوە": "No debt left", "هیچ قەرزێکی چالاک نییە.": "No active debts.", "هێشتا هیچ تۆمارێکت نییە. دوگمەی «تۆماری نوێ» دابگرە.": "You have no records yet. Tap “New record”.", "هەردوو نرخ بە ژمارە بنووسە.": "Enter both rates as numbers.", "هەموو کەس": "Everyone", "هەموو، لەگەڵ دراوەکان": "All, including paid back", "هەڵبژێرە کێ قەرزارە.": "Choose who owes.", "هەڵدەگیرێت...": "Saving…", "هەڵنەگیرا": "Not saved", "هەڵگرتن سەرکەوتوو نەبوو": "Saving failed", "هەڵگرتن سەرکەوتوو نەبوو. شوێنی ئامێرەکە پڕە یان وێبگەڕەکە ڕێگە نادات.": "Saving failed. The device storage is full or the browser does not allow it.", "هەڵگیرا": "Saved", "پارەدانەوە تۆمار کرا": "Payment recorded", "پارەدانەوە:": "Payment:", "پارەدانەوەکە سڕایەوە": "Payment deleted", "چاپکردن لێرە بەردەست نییە": "Printing is not available here", "ڕووناک": "Light", "ڕەنگی تر": "Other colour", "ژمارەی تۆمار:": "Number of records:", "کورتەی حیسابەکە": "Account summary", "کۆی هەموو": "Grand total", "کۆی هەموو بە دۆلار": "Grand total in dollars", "گۆڕانکاری ئەم لیستە": "Change in this list", "گۆڕاو": "Changed", "یەکسانە": "Even", "یەکسانە، قەرزی نەماوە": "Even, no debt left", "چالاک": "Active", "دواکەوتوو": "Overdue", "هەموو": "All", "دۆلار": "Dollar", "دیناری عێراقی": "Iraqi dinar", "یۆرۆ": "Euro", "bk_old": "You have not made a backup for about {n} days. Your records are only on this phone, so please save a backup.", "bk_never": "You have not made a backup yet. Your records are only on this phone, so please save a backup.", "due_over": "Overdue by {n} days", "due_left": "{n} days left", "due_on": "Due: {d}", "today_line": "Today: {d}", "person_title": "Account: {name}", "rn_info": "Current name: {name} · {n} records. The name will change in all of this person’s records.", "rn_hint": "This name already exists ({n} records). If you save it, the records will be merged into one account.", "pi_none": "Not printed yet, so all records will be included.", "pi_nochange": "Last print: {dt}. No changes.", "pi_some": "Last print: {dt}. {n} new or changed records. The last result is written as “Previous balance”.", "rep_note_p": "Current difference = previous balance + change. This is the total of this person’s whole account.", "rep_note_all": "Current difference = previous balance + change. This is the total of everyone’s accounts.", "prev_result_at": "Last result at the print of {dt}", "imp_found": "{n} records found. Restoring will replace all your current records.", "report_footer": "Generated by the Debt Ledger app, prepared by (Seerwan Burhan).", "toast_pdf": "Choose “Save as PDF” in the printer list", "ns_noshare": "Sharing is not available on this device; the file was downloaded. Send it from Files", "ns_failed": "Sending failed; the file was downloaded. Send it from Files", "دێڕی کۆتایی PDF": "Extra line at end of PDF", "ئەم دەقە لە کۆتایی PDF دا، پێش «دروستکراوە لەلایەن...» دەنووسرێت. بەتاڵی بهێڵە ئەگەر نایەوێت.": "This text is printed at the end of the PDF, before the \"Generated by…\" line. Leave empty to skip it.", "باری گشتی دارایی": "Overall financial position", "grand_note": "Sum of all differences in Iraqi dinar", "باری دارایی": "Financial position", "کۆی گشتی بە دینار": "Total in dinars", "بەڵگە و پسوولە (وێنە یان PDF)": "Proof and receipts (image or PDF)", "وێنە بگرە": "Take a photo", "هەڵبژاردنی وێنە یان PDF": "Choose image or PDF", "پاشکۆ:": "Attachments:", "پاشکۆکە هەڵنەگیرا. لەوانەیە شوێنی ئامێرەکە پڕ بێت.": "The attachment was not saved. The device may be full.", "فایلەکە لە 10MB گەورەترە.": "The file is larger than 10 MB.", "تەنها وێنە یان PDF زیاد دەکرێت.": "Only images or PDFs can be added.", "فایلەکە لەسەر ئەم ئامێرە نەدۆزرایەوە.": "The file was not found on this device.", "بۆ بینینی PDF، دایبگرە یان بینێرە بۆ ئەپێکی تر.": "To view the PDF, download it or send it to another app.", "ناردن لێرە بەردەست نییە. دایبگرە.": "Sharing is not available here. Download it.", "داگرتن": "Download", "ناردن": "Share", "گۆڕینی پاسوۆرد": "Change password", "پاسوۆردی ئێستا": "Current password", "پاسوۆردی نوێ": "New password", "دووبارەکردنەوەی پاسوۆردی نوێ": "Repeat new password", "ئێستا قفڵی بکە": "Lock now", "کۆدی گەڕاندنەوە": "Recovery code", "دووبارەکردنەوەی پاسوۆرد": "Repeat password", "پاسوۆردێک دابنێ": "Set a password", "گەڕاندنەوەی پاسوۆرد": "Reset password", "بۆ پاراستنی تۆمارەکانت، پاسوۆردێک دابنێ (لانیکەم 4 پیت یان ژمارە).": "Set a password to protect your records (at least 4 characters).", "ئەم کۆدە بنووسەوە و لە شوێنێکی پارێزراو هەڵیبگرە. ئەگەر پاسوۆردت لەبیر چوو، تەنها بەمە دەتوانیت بیگەڕێنیتەوە.": "Write this code down and keep it safe. It is the only way back in if you forget the password.", "پاسوۆرد": "Password", "کردنەوە": "Unlock", "نووسیمەوە، بەردەوام بە": "I wrote it down, continue", "پاسوۆردم لەبیر چووە": "I forgot my password", "چەند چرکەیەک چاوەڕێ بکە و دووبارە هەوڵ بدەوە.": "Wait a few seconds and try again.", "پاسوۆرد هەڵەیە.": "Wrong password.", "کۆدی گەڕاندنەوە هەڵەیە.": "Wrong recovery code.", "پاسوۆرد دەبێت لانیکەم 4 پیت یان ژمارە بێت.": "The password needs at least 4 characters.", "دوو پاسوۆردەکە وەک یەک نین.": "The two passwords do not match.", "پاسوۆردی ئێستا هەڵەیە.": "The current password is wrong.", "پاسوۆرد گۆڕدرا": "Password changed"}, "de": {"+ تۆمار": "+ Eintrag", "+ تۆماری نوێ": "+ Neuer Eintrag", "1 دۆلار = چەند دینار؟": "1 Dollar = wie viele Dinar?", "1 یۆرۆ = چەند دۆلار؟": "1 Euro = wie viele Dollar?", "ئەو قەرزاری منە": "Schuldet mir", "بڕی دراوە": "Gezahlter Betrag", "بڕی پارە": "Betrag", "بۆ گواستنەوەی تۆمارەکان بۆ مۆبایلێکی تر: لێرە نوسخە دابگرە یان بنێرە، پاشان لەو مۆبایلەی تر «گێڕانەوە لە فایل» دابگرە.": "Um deine Einträge auf ein anderes Handy zu übertragen: Sichere oder sende hier eine Sicherung und tippe dann auf dem anderen Handy auf „Aus Datei wiederherstellen“.", "بەروار": "Datum", "بەرواری دانەوە": "Fälligkeitsdatum", "بەرواری قەرز": "Datum der Schuld", "بەپێی کەس": "Nach Person", "تۆمارکردن": "Buchen", "تۆماری نوێ": "Neuer Eintrag", "تۆمارەکان": "Einträge", "تێبینی گشتی": "Allgemeine Notiz", "تەنها نوێ و گۆڕاوەکان، دوای کۆتا چاپ": "Nur Neues und Geändertes seit dem letzten Druck", "جۆری پارە": "Währung", "حیسابی کێ؟": "Wessen Konto?", "داخستن": "Schließen", "داگرتنی نوسخەی یەدەگ": "Sicherung herunterladen", "دراوەتەوەکانیش لەگەڵ بن (کاتێک «هەموو» هەڵبژێردراوە)": "Auch zurückgezahlte einbeziehen (wenn „Alle“ gewählt ist)", "دروستکردنی PDF": "PDF erstellen", "دۆلار · USD": "Dollar · USD", "دینار · IQD": "Dinar · IQD", "دەفتەری قەرزاران": "Schuldenbuch", "زمان": "Sprache", "زمانی هەموو ئەپەکە دەگۆڕێت.": "Ändert die Sprache der gesamten App.", "شێوازی پیشاندان": "Ansicht", "فایلی PDF دروست دەکرێت، دەتوانیت دایبگریت و چاپی بکەیت.": "Es wird eine PDF-Datei erstellt, die du speichern und drucken kannst.", "فایلەکە ڕاستەوخۆ دەچێتە فۆڵدەری Downloadsی ئامێرەکەت.": "Die Datei landet direkt im Ordner „Downloads“ deines Geräts.", "لەسەر کۆمپیوتەر دەتوانیت فۆڵدەرەکە هەڵبژێریت.": "Am Computer kannst du den Ordner auswählen.", "من قەرزارم": "Ich schulde", "ناردنی نوسخە (واتسئاپ، تێلێگرام...)": "Sicherung senden (WhatsApp, Telegram …)", "ناوی نوێ": "Neuer Name", "ناوی کەس": "Name der Person", "نرخی گۆڕینەوە تەنها بۆ ئەوەیە کۆی هەموو جۆرەکان بە دۆلار ببینیت. نرخەکان نموونەن، بەپێی نرخی ئەمڕۆ بیانگۆڕە.": "Die Wechselkurse dienen nur dazu, die Summe aller Währungen in Dollar anzuzeigen. Die Kurse sind Beispiele – passe sie an den heutigen Kurs an.", "نوسخەی یەدەگ": "Sicherung", "نوسخەی یەدەگ لەکوێ هەڵبگرم؟": "Wo soll die Sicherung gespeichert werden?", "هەموو تۆمارەکان": "Alle Einträge", "هەموو چاپ بکرێت، یان تەنها ئەوەی دوای کۆتا چاپ؟": "Alles drucken oder nur, was seit dem letzten Druck hinzukam?", "هەڵبژاردنی شوێن و ئەپ": "Ort und App wählen", "هەڵبژاردنی فۆڵدەر و ناو": "Ordner und Namen wählen", "هەڵبژاردنی ڕەنگی باکگراوند، ڕووناکی و تاریکی بە گوێرەی ڕەنگەکە دیاری دەکات.": "Die Wahl der Hintergrundfarbe legt je nach Farbe automatisch hell oder dunkel fest.", "هەڵگرتن": "Speichern", "هەڵگرتن لە فۆڵدەری Downloads": "Im Ordner „Downloads“ speichern", "هەڵگرتنی نرخەکان": "Kurse speichern", "پارە دانەوە": "Zurückzahlen", "پاشگەزبوونەوە": "Abbrechen", "پەنجەرەی ئەندرۆید دەکرێتەوە و خۆت هەڵدەبژێریت: Google Drive، Files، WhatsApp یان هەر ئەپێکی تر.": "Das Android-Fenster öffnet sich und du wählst selbst: Google Drive, Files, WhatsApp oder eine andere App.", "چاپ / PDF": "Drucken / PDF", "ڕووناکی و ڕەنگ": "Hell/Dunkel und Farben", "ڕێکخستنەکان": "Einstellungen", "ڕەنگی ئەپ": "App-Farbe", "ڕەنگی باکگراوند": "Hintergrundfarbe", "کورتەی هەژمار": "Kontoübersicht", "کێ قەرزارە؟": "Wer schuldet?", "گۆڕینی ناو": "Umbenennen", "گۆڕینی ناوی کەس": "Person umbenennen", "گێڕانەوە لە فایل": "Aus Datei wiederherstellen", "گەڕان": "Suchen", "گەڕان بە ناو یان تێبینی...": "Nach Name oder Notiz suchen …", "گەڕاندنەوەی ڕەنگە ئاساییەکان": "Standardfarben wiederherstellen", "یۆرۆ · EUR": "Euro · EUR", "ئاراستە": "Richtung", "ئاسایی": "Standard", "ئەم بڕە لە ماوەی قەرزەکە زیاترە.": "Dieser Betrag ist höher als der Restbetrag der Schuld.", "ئەم فایلە خوێندنەوەی نییە.": "Diese Datei kann nicht gelesen werden.", "ئەم کۆیە نزیکەیییە و بە نرخی ڕێکخستنەکان ژمێردراوە.": "Diese Summe ist ungefähr und wird mit den Kursen aus den Einstellungen berechnet.", "ئەمانە نموونەن بۆ ئەوەی ببینیت ئەپەکە چۆن کار دەکات. هیچیان لە هەژمارەکەتدا نەهەڵگیراون.": "Das sind Beispiele, damit du siehst, wie die App funktioniert. Nichts davon wird gespeichert.", "ئەمڕۆ کاتی دانەوەیە": "Heute fällig", "ئەوان قەرزاری منن": "Sie schulden mir", "بارکردن...": "Wird geladen …", "بڕ": "Betrag", "بڕی قەرز لە بڕی دراوەتەوە کەمترە.": "Der Schuldbetrag ist kleiner als der bereits zurückgezahlte Betrag.", "بڕی پارە بە ژمارە بنووسە.": "Gib den Betrag als Zahl ein.", "بەروار:": "Datum:", "بەرواری دانەوە نابێت پێش بەرواری قەرز بێت.": "Das Fälligkeitsdatum darf nicht vor dem Datum der Schuld liegen.", "بەرواری دانەوە:": "Fällig am:", "بەرواری قەرز:": "Datum der Schuld:", "بەڵێ، بیسڕەوە": "Ja, löschen", "تاریک": "Dunkel", "تۆمار سڕایەوە": "Eintrag gelöscht", "تۆمار هەڵگیرا": "Eintrag gespeichert", "تۆمارکرا: تەواو دراوەتەوە": "Verbucht: vollständig zurückgezahlt", "تۆماری چالاک": "aktive Einträge", "تۆمارەکان گەڕێندرانەوە": "Einträge wiederhergestellt", "تێبینی": "Notiz", "تەنها چالاکەکان": "Nur aktive", "تەواو دراوەتەوە": "Vollständig zurückgezahlt", "جۆری پارە هەڵبژێرە.": "Wähle eine Währung.", "جێگیرکردن": "Übernehmen", "حیسابی کۆن": "Vorheriger Saldo", "خۆکار": "Automatisch", "داگرتن سەرکەوتوو نەبوو": "Speichern fehlgeschlagen", "دراوەتەوە": "Zurückgezahlt", "دڵنیایت لە سڕینەوە؟": "Wirklich löschen?", "دینار": "Dinar", "دەستپێبکە بە هەژماری خۆت": "Starte dein eigenes Buch", "دەستکاری": "Bearbeiten", "دەستکاریکردنی تۆمار": "Eintrag bearbeiten", "سڕینەوە": "Löschen", "فایلەکە نەخوێنرایەوە.": "Die Datei konnte nicht gelesen werden.", "فەرق": "Differenz", "فەرقی ئێستا": "Aktuelle Differenz", "فەرقی هەموو": "Gesamtdifferenz", "قەرزارم": "Ich schulde", "قەرزاری منە": "Schuldet mir", "قەرزێک نەمابوو لە کۆتا چاپدا": "Beim letzten Druck war keine Schuld offen", "لە کۆی": "von", "لەسەر ئامێر هەڵگیرا": "Auf dem Gerät gespeichert", "ماوە": "Offen", "ماوە:": "Offen:", "مێژووی پارەدانەوە": "Zahlungsverlauf", "ناو": "Name", "ناوی نوێ بنووسە.": "Gib den neuen Namen ein.", "ناوی کەس بنووسە.": "Gib den Namen der Person ein.", "ناوەکە گۆڕدرا": "Name geändert", "ناوەکە گۆڕدرا و تۆمارەکان یەکگیرانەوە": "Name geändert und Einträge zusammengeführt", "نرخی گۆڕینەوە:": "Wechselkurs:", "نرخەکان هەڵگیران": "Kurse gespeichert", "نرخەکان گۆڕدران": "Kurse geändert", "نموونە": "Beispiel", "نوسخەی یەدەگ دابەزی": "Sicherung heruntergeladen", "نوسخەی یەدەگ هەڵگیرا": "Sicherung gespeichert", "نوێ": "Neu", "نەخێر": "Nein", "هیچ تۆماری نوێ یان گۆڕاو نییە.": "Keine neuen oder geänderten Einträge.", "هیچ تۆمارێک لەگەڵ ئەم گەڕان و فلتەرە نایەتەوە.": "Keine Einträge passen zu dieser Suche und diesem Filter.", "هیچ تۆمارێک نییە.": "Keine Einträge.", "هیچ تۆمارێکی دروست لەم فایلەدا نەدۆزرایەوە.": "In dieser Datei wurden keine gültigen Einträge gefunden.", "هیچ حیسابێک نییە.": "Kein Saldo.", "هیچ قەرزێک نەماوە": "Keine Schulden mehr", "هیچ قەرزێکی چالاک نییە.": "Keine aktiven Schulden.", "هێشتا هیچ تۆمارێکت نییە. دوگمەی «تۆماری نوێ» دابگرە.": "Du hast noch keine Einträge. Tippe auf „Neuer Eintrag“.", "هەردوو نرخ بە ژمارە بنووسە.": "Gib beide Kurse als Zahlen ein.", "هەموو کەس": "Alle Personen", "هەموو، لەگەڵ دراوەکان": "Alle, auch zurückgezahlte", "هەڵبژێرە کێ قەرزارە.": "Wähle, wer schuldet.", "هەڵدەگیرێت...": "Wird gespeichert …", "هەڵنەگیرا": "Nicht gespeichert", "هەڵگرتن سەرکەوتوو نەبوو": "Speichern fehlgeschlagen", "هەڵگرتن سەرکەوتوو نەبوو. شوێنی ئامێرەکە پڕە یان وێبگەڕەکە ڕێگە نادات.": "Speichern fehlgeschlagen. Der Gerätespeicher ist voll oder der Browser erlaubt es nicht.", "هەڵگیرا": "Gespeichert", "پارەدانەوە تۆمار کرا": "Zahlung erfasst", "پارەدانەوە:": "Zahlung:", "پارەدانەوەکە سڕایەوە": "Zahlung gelöscht", "چاپکردن لێرە بەردەست نییە": "Drucken ist hier nicht verfügbar", "ڕووناک": "Hell", "ڕەنگی تر": "Andere Farbe", "ژمارەی تۆمار:": "Anzahl der Einträge:", "کورتەی حیسابەکە": "Kontoübersicht", "کۆی هەموو": "Gesamtsumme", "کۆی هەموو بە دۆلار": "Gesamtsumme in Dollar", "گۆڕانکاری ئەم لیستە": "Änderung in dieser Liste", "گۆڕاو": "Geändert", "یەکسانە": "Ausgeglichen", "یەکسانە، قەرزی نەماوە": "Ausgeglichen, keine Schulden", "چالاک": "Aktiv", "دواکەوتوو": "Überfällig", "هەموو": "Alle", "دۆلار": "Dollar", "دیناری عێراقی": "Irakischer Dinar", "یۆرۆ": "Euro", "bk_old": "Seit etwa {n} Tagen hast du keine Sicherung erstellt. Deine Einträge sind nur auf diesem Handy – bitte erstelle eine Sicherung.", "bk_never": "Du hast noch keine Sicherung erstellt. Deine Einträge sind nur auf diesem Handy – bitte erstelle eine Sicherung.", "due_over": "{n} Tage überfällig", "due_left": "Noch {n} Tage", "due_on": "Fällig: {d}", "today_line": "Heute: {d}", "person_title": "Konto: {name}", "rn_info": "Aktueller Name: {name} · {n} Einträge. Der Name wird in allen Einträgen dieser Person geändert.", "rn_hint": "Diesen Namen gibt es schon ({n} Einträge). Wenn du speicherst, werden die Einträge zu einem Konto zusammengeführt.", "pi_none": "Noch nicht gedruckt, daher werden alle Einträge aufgenommen.", "pi_nochange": "Letzter Druck: {dt}. Keine Änderungen.", "pi_some": "Letzter Druck: {dt}. {n} neue oder geänderte Einträge. Das letzte Ergebnis wird als „Vorheriger Saldo“ ausgewiesen.", "rep_note_p": "Aktuelle Differenz = vorheriger Saldo + Änderung. Das ist die Summe des gesamten Kontos dieser Person.", "rep_note_all": "Aktuelle Differenz = vorheriger Saldo + Änderung. Das ist die Summe aller Konten aller Personen.", "prev_result_at": "Letztes Ergebnis beim Druck vom {dt}", "imp_found": "{n} Einträge gefunden. Das Wiederherstellen ersetzt alle aktuellen Einträge.", "report_footer": "Erstellt mit der App „Schuldenbuch“, vorbereitet von (Seerwan Burhan).", "toast_pdf": "Wähle in der Druckerliste „Als PDF speichern“ (Save as PDF)", "ns_noshare": "Teilen ist auf diesem Gerät nicht möglich, die Datei wurde heruntergeladen. Sende sie aus Files", "ns_failed": "Senden fehlgeschlagen, die Datei wurde heruntergeladen. Sende sie aus Files", "دێڕی کۆتایی PDF": "Zusätzliche Zeile am Ende des PDFs", "ئەم دەقە لە کۆتایی PDF دا، پێش «دروستکراوە لەلایەن...» دەنووسرێت. بەتاڵی بهێڵە ئەگەر نایەوێت.": "Dieser Text steht am Ende des PDFs vor der Zeile „Erstellt mit…“. Leer lassen, wenn nicht gewünscht.", "باری گشتی دارایی": "Gesamte Finanzlage", "grand_note": "Summe aller Differenzen in irakischen Dinar", "باری دارایی": "Finanzlage", "کۆی گشتی بە دینار": "Gesamt in Dinar", "بەڵگە و پسوولە (وێنە یان PDF)": "Belege (Bild oder PDF)", "وێنە بگرە": "Foto aufnehmen", "هەڵبژاردنی وێنە یان PDF": "Bild oder PDF wählen", "پاشکۆ:": "Anhänge:", "پاشکۆکە هەڵنەگیرا. لەوانەیە شوێنی ئامێرەکە پڕ بێت.": "Anhang nicht gespeichert. Vielleicht ist der Speicher voll.", "فایلەکە لە 10MB گەورەترە.": "Die Datei ist größer als 10 MB.", "تەنها وێنە یان PDF زیاد دەکرێت.": "Nur Bilder oder PDFs möglich.", "فایلەکە لەسەر ئەم ئامێرە نەدۆزرایەوە.": "Datei auf diesem Gerät nicht gefunden.", "بۆ بینینی PDF، دایبگرە یان بینێرە بۆ ئەپێکی تر.": "Zum Ansehen das PDF herunterladen oder an eine andere App senden.", "ناردن لێرە بەردەست نییە. دایبگرە.": "Teilen hier nicht möglich. Bitte herunterladen.", "داگرتن": "Herunterladen", "ناردن": "Teilen", "گۆڕینی پاسوۆرد": "Passwort ändern", "پاسوۆردی ئێستا": "Aktuelles Passwort", "پاسوۆردی نوێ": "Neues Passwort", "دووبارەکردنەوەی پاسوۆردی نوێ": "Neues Passwort wiederholen", "ئێستا قفڵی بکە": "Jetzt sperren", "کۆدی گەڕاندنەوە": "Wiederherstellungscode", "دووبارەکردنەوەی پاسوۆرد": "Passwort wiederholen", "پاسوۆردێک دابنێ": "Passwort festlegen", "گەڕاندنەوەی پاسوۆرد": "Passwort zurücksetzen", "بۆ پاراستنی تۆمارەکانت، پاسوۆردێک دابنێ (لانیکەم 4 پیت یان ژمارە).": "Lege ein Passwort fest (mindestens 4 Zeichen).", "ئەم کۆدە بنووسەوە و لە شوێنێکی پارێزراو هەڵیبگرە. ئەگەر پاسوۆردت لەبیر چوو، تەنها بەمە دەتوانیت بیگەڕێنیتەوە.": "Notiere diesen Code sicher. Nur damit kommst du bei vergessenem Passwort wieder hinein.", "پاسوۆرد": "Passwort", "کردنەوە": "Entsperren", "نووسیمەوە، بەردەوام بە": "Notiert, weiter", "پاسوۆردم لەبیر چووە": "Passwort vergessen", "چەند چرکەیەک چاوەڕێ بکە و دووبارە هەوڵ بدەوە.": "Warte kurz und versuche es erneut.", "پاسوۆرد هەڵەیە.": "Falsches Passwort.", "کۆدی گەڕاندنەوە هەڵەیە.": "Falscher Code.", "پاسوۆرد دەبێت لانیکەم 4 پیت یان ژمارە بێت.": "Mindestens 4 Zeichen.", "دوو پاسوۆردەکە وەک یەک نین.": "Die Passwörter stimmen nicht überein.", "پاسوۆردی ئێستا هەڵەیە.": "Aktuelles Passwort falsch.", "پاسوۆرد گۆڕدرا": "Passwort geändert"}};
 function t(k, p){
   var d = I18N[LANG], v = (d && d[k] != null) ? d[k] : k;
   if(p) v = v.replace(/\{(\w+)\}/g, function(m, n){ return p[n] != null ? p[n] : m; });
   return v;
 }
-var STATIC_SKIP = {summary:1, entries:1, peopleView:1, chips:1, personCards:1, personEntries:1, banner:1, printRoot:1, langRow:1, modeRow:1, accentRow:1, bgRow:1, toast:1, status:1, todayLine:1};
+var STATIC_SKIP = {summary:1, entries:1, peopleView:1, chips:1, personCards:1, personEntries:1, banner:1, printRoot:1, langRow:1, modeRow:1, accentRow:1, bgRow:1, toast:1, status:1, todayLine:1, finBtn:1, finBody:1, fFiles:1, attName:1, attBody:1, lockTitle:1, lockInfo:1, lockCode:1, lockErr:1, lockGo:1, lockAlt:1, lkPwLbl:1};
 var AR_RE = /[\u0600-\u06FF]/;
 function normWS(x){ return x.replace(/\s+/g,' ').trim(); }
 function walkStatic(n){
@@ -540,6 +626,7 @@ function applyLang(l, save){
   r.setAttribute('lang', L.tag); r.setAttribute('dir', L.dir);
   app.setAttribute('lang', L.tag); app.setAttribute('dir', L.dir);
   walkStatic(app);
+  var lk = $('lock'); lk.setAttribute('lang', L.tag); lk.setAttribute('dir', L.dir); walkStatic(lk);
   document.title = t('دەفتەری قەرزاران');
 }
 
@@ -683,8 +770,14 @@ function cleanEntry(e){
   return {
     id:String(e.id || uid()), name:String(e.name || '').slice(0,80), dir:e.dir, cur:e.cur, amount:amount,
     lent:String(e.lent || ''), due:String(e.due || ''), note:String(e.note || '').slice(0,600),
-    payments:pays, created:Number(e.created) || Date.now(), modified:Number(e.modified) || 0
+    payments:pays, files:cleanFiles(e.files), created:Number(e.created) || Date.now(), modified:Number(e.modified) || 0
   };
+}
+var ATT_TYPES = ['image/jpeg','image/png','image/webp','image/gif','application/pdf'];
+function cleanFiles(a){
+  return (Array.isArray(a) ? a : []).filter(function(f){ return f && f.id && ATT_TYPES.indexOf(f.type) >= 0; }).map(function(f){
+    return {id:String(f.id), name:String(f.name || 'file').slice(0,120), type:f.type, size:Number(f.size) || 0};
+  });
 }
 function cleanPrinted(p){
   var o = {};
@@ -717,6 +810,7 @@ function adopt(d){
   }
 }
 function persist(){
+  bkCache = null;
   S.updatedAt = Date.now();
   lsSet(LS_SEEN,'1');
   try{
@@ -870,6 +964,11 @@ function entryHTML(e, pre){
   if(e.note) parts.push('<p class="note">' + esc(e.note) + '</p>');
   parts.push('<p class="meta">' + (e.lent ? ''+t('بەرواری قەرز:')+' ' + fmtDate(e.lent) : '') +
     (e.lent && e.due ? ' · ' : '') + (e.due ? ''+t('بەرواری دانەوە:')+' ' + fmtDate(e.due) : '') + '</p>');
+  if(e.files && e.files.length){
+    parts.push('<div class="atts">' + e.files.map(function(f){
+      return '<button type="button" class="btn sm" data-act="attview" data-id="' + esc(e.id) + '" data-fid="' + esc(f.id) + '">📎 ' + esc(f.name) + '</button>';
+    }).join('') + '</div>');
+  }
   if(e.payments.length){
     parts.push('<details class="pays"><summary>'+t('مێژووی پارەدانەوە')+' (' + e.payments.length + ')</summary><ul>' +
       e.payments.map(function(p){
@@ -941,7 +1040,7 @@ function renderNames(){
 }
 function renderAll(){
   $('todayLine').textContent = t('today_line',{d:fmtDate(today())});
-  renderStatus(); renderBanner(); renderSummary(); renderChips(); renderList(); renderPeople(); renderNames(); renderPerson();
+  renderStatus(); renderBanner(); renderFinance(); renderSummary(); renderChips(); renderList(); renderPeople(); renderNames(); renderPerson();
   $('tabList').setAttribute('aria-selected', S.tab === 'list');
   $('tabPeople').setAttribute('aria-selected', S.tab === 'people');
   $('listView').hidden = S.tab !== 'list';
@@ -967,11 +1066,12 @@ function openSheet(id, focusId){
   $(id).hidden = false;
   var f = $(focusId); if(f) setTimeout(function(){ f.focus(); }, 30);
 }
-var TOP_SHEETS = ['sheetEntry','sheetPay','sheetSettings','sheetPrint','sheetRename','sheetBackup'];
+var TOP_SHEETS = ['sheetEntry','sheetPay','sheetSettings','sheetPrint','sheetRename','sheetBackup','sheetFin','sheetAtt'];
 function anyTopOpen(){ return TOP_SHEETS.some(function(id){ return !$(id).hidden; }); }
 function closeSheets(){
   if(anyTopOpen()){
     TOP_SHEETS.forEach(function(id){ $(id).hidden = true; });
+    freeAtt();
     S.editingId = null; S.payId = null;
   } else {
     $('sheetPerson').hidden = true; S.personView = null;
@@ -996,10 +1096,13 @@ function openEntry(id){
   $('f-due').value = e ? e.due : '';
   $('f-note').value = e ? e.note : '';
   $('entryErr').textContent = '';
+  S.formFiles = e && e.files ? e.files.slice() : [];
+  renderFormFiles();
   renderAll();
   openSheet('sheetEntry','f-name');
 }
-function saveEntry(){
+async function saveEntry(){
+  if(S.busy) return;
   var name = $('f-name').value.trim(), dir = radio('f-dir'), cur = radio('f-cur');
   var amt = parseAmount($('f-amount').value, cur), lent = $('f-date').value || today(), due = $('f-due').value || '', note = $('f-note').value.trim();
   var err = '';
@@ -1012,14 +1115,30 @@ function saveEntry(){
   if(!err && ex && round(amt,cur) < round(paidSum(ex),cur)) err = ''+t('بڕی قەرز لە بڕی دراوەتەوە کەمترە.')+'';
   if(err){ $('entryErr').textContent = err; return; }
   amt = round(amt,cur);
+  S.busy = true;
+  var form = S.formFiles.slice(), editing = S.editingId;
+  try{
+    for(var i=0;i<form.length;i++){ if(form[i].blob) await idbPut(form[i].id, form[i].blob); }
+  }catch(e){
+    S.busy = false;
+    $('entryErr').textContent = t('پاشکۆکە هەڵنەگیرا. لەوانەیە شوێنی ئامێرەکە پڕ بێت.');
+    return;
+  }
+  S.busy = false;
+  var files = form.map(function(f){ return {id:f.id, name:f.name, type:f.type, size:f.size}; });
+  var removed = [];
+  ex = editing ? findEntry(editing) : null;
   if(ex){
-    ex.name = name; ex.dir = dir; ex.cur = cur; ex.amount = amt; ex.lent = lent; ex.due = due; ex.note = note; ex.modified = Date.now();
+    removed = (ex.files || []).filter(function(f){ return !files.some(function(n){ return n.id === f.id; }); });
+    ex.name = name; ex.dir = dir; ex.cur = cur; ex.amount = amt; ex.lent = lent; ex.due = due; ex.note = note; ex.files = files; ex.modified = Date.now();
   } else {
-    S.entries.push({id:uid(), name:name, dir:dir, cur:cur, amount:amt, lent:lent, due:due, note:note, payments:[], created:Date.now()});
+    S.entries.push({id:uid(), name:name, dir:dir, cur:cur, amount:amt, lent:lent, due:due, note:note, files:files, payments:[], created:Date.now()});
   }
   lsSet(LS_CUR, cur);
-  persist(); closeSheets(); renderAll();
-  toast(''+t('تۆمار هەڵگیرا')+'');
+  persist();
+  if(!S.saveErr) dropFiles(removed);
+  closeSheets(); renderAll();
+  if(!S.saveErr) toast(''+t('تۆمار هەڵگیرا')+'');
 }
 function openPay(id){
   var e = findEntry(id); if(!e) return;
@@ -1049,6 +1168,8 @@ function openSettings(){
   $('ratesErr').textContent = '';
   $('importMsg').textContent = '';
   S.importData = null;
+  $('pwForm').reset(); $('pwErr').textContent = '';
+  prepareBackup();
   renderSettingsExtra();
   openSheet('sheetSettings','r-iqd');
 }
@@ -1295,6 +1416,7 @@ function buildReport(o){
     var extra = '';
     if(since) extra += '<div class="sm"><b>' + (e.created > o.since ? ''+t('نوێ')+'' : ''+t('گۆڕاو')+'') + '</b></div>';
     if(e.lent) extra += '<div class="sm">'+t('بەرواری قەرز:')+' ' + fmtDate(e.lent) + '</div>';
+    if(e.files && e.files.length) extra += '<div class="sm">' + t('پاشکۆ:') + ' <span class="num">' + e.files.length + '</span></div>';
     e.payments.forEach(function(p){
       extra += '<div class="sm">'+t('پارەدانەوە:')+' <span class="num">' + fmt(p.amount,e.cur) + '</span> ' + e.cur + ' · ' + fmtDate(p.date) + '</div>';
     });
@@ -1338,13 +1460,39 @@ window.addEventListener('afterprint', function(){
 });
 
 /* backup */
-function backupText(){
-  return JSON.stringify({app:'debt-ledger', version:1, rates:S.rates, printed:S.printed, entries:S.demo ? [] : S.entries}, null, 2);
+var bkCache = null;
+function blobB64(b){
+  return new Promise(function(ok, no){
+    var r = new FileReader();
+    r.onload = function(){ ok(String(r.result).split(',')[1] || ''); };
+    r.onerror = function(){ no(r.error); };
+    r.readAsDataURL(b);
+  });
+}
+function b64Blob(d, type){
+  var bin = atob(d), a = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) a[i] = bin.charCodeAt(i);
+  return new Blob([a], {type:type});
+}
+async function backupText(){
+  var entries = S.demo ? [] : S.entries, files = [];
+  var data = JSON.stringify({app:'debt-ledger', version:2, rates:S.rates, printed:S.printed, entries:entries});
+  var list = [];
+  entries.forEach(function(e){ list = list.concat(e.files || []); });
+  for(var i=0;i<list.length;i++){
+    var b = await idbGet(list[i].id);
+    if(b) files.push({id:list[i].id, type:list[i].type, data:await blobB64(b)});
+  }
+  return data.slice(0,-1) + ',"files":' + JSON.stringify(files) + '}';
+}
+function prepareBackup(){
+  if(!bkCache){ bkCache = backupText(); bkCache.catch(function(){ bkCache = null; }); }
+  return bkCache;
 }
 function backupName(){ return 'debt-ledger-' + today() + '.json'; }
-function exportBackup(){
+async function exportBackup(){
   try{
-    var blob = new Blob([backupText()], {type:'application/json'});
+    var blob = new Blob([await prepareBackup()], {type:'application/json'});
     var url = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = url; a.download = backupName();
     document.body.appendChild(a); a.click(); a.remove();
@@ -1355,7 +1503,9 @@ function exportBackup(){
   }catch(e){ toast(''+t('داگرتن سەرکەوتوو نەبوو')+''); }
 }
 async function shareBackup(){
-  var txt = backupText(), done = function(){ lsSet(LS_BK, String(Date.now())); renderBanner(); };
+  var txt;
+  try{ txt = await prepareBackup(); }catch(e){ toast(t('داگرتن سەرکەوتوو نەبوو')); return; }
+  var done = function(){ lsSet(LS_BK, String(Date.now())); renderBanner(); };
   if(!navigator.share){ exportBackup(); toast(t('ns_noshare')); return; }
   /* 1: as a .txt file (WhatsApp accepts it); 2: as plain text; 3: download */
   try{
@@ -1373,6 +1523,7 @@ async function shareBackup(){
   toast(t('ns_failed'));
 }
 function openBackup(){
+  prepareBackup();
   $('bkPickBox').hidden = !window.showSaveFilePicker;
   openSheet('sheetBackup', null);
 }
@@ -1380,7 +1531,7 @@ async function pickBackup(){
   try{
     var h = await window.showSaveFilePicker({suggestedName: backupName(), types:[{description:'JSON', accept:{'application/json':['.json']}}]});
     var w = await h.createWritable();
-    await w.write(backupText());
+    await w.write(await prepareBackup());
     await w.close();
     lsSet(LS_BK, String(Date.now()));
     renderBanner();
@@ -1395,7 +1546,7 @@ function readImport(file){
       var d = JSON.parse(String(fr.result));
       var list = (Array.isArray(d.entries) ? d.entries : []).map(cleanEntry).filter(Boolean);
       if(!list.length){ msg.textContent = ''+t('هیچ تۆمارێکی دروست لەم فایلەدا نەدۆزرایەوە.')+''; return; }
-      S.importData = {entries:list, rates:d.rates, printed:cleanPrinted(d.printed)};
+      S.importData = {entries:list, rates:d.rates, printed:cleanPrinted(d.printed), files:Array.isArray(d.files) ? d.files : []};
       msg.innerHTML = t('imp_found',{n:list.length}) + ' ' +
         '<button type="button" class="btn danger sm" data-act="importyes">'+t('جێگیرکردن')+'</button>';
     }catch(e){ msg.textContent = ''+t('ئەم فایلە خوێندنەوەی نییە.')+''; }
@@ -1404,12 +1555,266 @@ function readImport(file){
   fr.readAsText(file);
 }
 
+/* financial position in dinar */
+function toIQD(c,v){ return c === 'IQD' ? v : toUSD(c,v) * S.rates.iqdPerUsd; }
+function signed(n,c){ return (n > 0 ? '+' : (n < 0 ? '−' : '')) + fmt(Math.abs(n),c); }
+function renderFinance(){
+  var n = netOf(''), tot = 0;
+  CODES.forEach(function(c){ tot += toIQD(c, n[c]); });
+  tot = Math.round(tot);
+  var cls = tot > 0 ? 'credit' : (tot < 0 ? 'debt' : 'zero');
+  var b = $('finBtn');
+  b.className = 'finbtn ' + cls;
+  b.innerHTML = '<span class="lbl">' + esc(t('باری دارایی')) + '</span><span class="val"><span class="num">' + signed(tot,'IQD') + '</span> ' + esc(t('دینار')) + '</span>';
+  $('finBody').innerHTML = CODES.map(function(c){
+    var v = Math.round(toIQD(c, n[c]));
+    return '<div class="finrow"><span>' + c + ' <span class="num">' + signed(n[c],c) + '</span></span>' +
+      '<span><span class="num">' + signed(v,'IQD') + '</span> ' + esc(t('دینار')) + '</span></div>';
+  }).join('') + netBlock(tot,'IQD',t('کۆی گشتی بە دینار')) +
+    '<p class="sub">' + esc(t('نرخی گۆڕینەوە:')) + ' <span class="num">1 USD = ' + fmt(S.rates.iqdPerUsd,'IQD') + ' IQD | 1 EUR = ' + S.rates.usdPerEur + ' USD</span></p>';
+}
+
+/* attachments: files live in IndexedDB, entries keep only their details */
+var dbP = null, MAX_FILE = 10 * 1024 * 1024;
+function idb(){
+  if(!dbP){
+    dbP = new Promise(function(ok, no){
+      var r = indexedDB.open('dl_files', 1);
+      r.onupgradeneeded = function(){ r.result.createObjectStore('files'); };
+      r.onsuccess = function(){ ok(r.result); };
+      r.onerror = function(){ no(r.error); };
+    });
+    dbP.catch(function(){ dbP = null; });
+  }
+  return dbP;
+}
+async function idbRun(mode, fn){
+  var db = await idb();
+  return new Promise(function(ok, no){
+    var tx = db.transaction('files', mode), req = fn(tx.objectStore('files'));
+    tx.oncomplete = function(){ ok(req.result); };
+    tx.onerror = tx.onabort = function(){ no(tx.error); };
+  });
+}
+function idbPut(id, blob){ return idbRun('readwrite', function(s){ return s.put(blob, id); }); }
+function idbGet(id){ return idbRun('readonly', function(s){ return s.get(id); }); }
+function dropFiles(list){
+  (list || []).forEach(function(f){ idbRun('readwrite', function(s){ return s.delete(f.id); }).catch(function(){}); });
+}
+function shrink(file){
+  /* photos are scaled to 1600px so they do not fill the phone */
+  return new Promise(function(ok){
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function(){
+      var k = Math.min(1, 1600 / Math.max(img.width, img.height));
+      var cv = document.createElement('canvas');
+      cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+      var x = cv.getContext('2d');
+      x.fillStyle = '#fff'; x.fillRect(0,0,cv.width,cv.height);
+      x.drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      cv.toBlob(function(b){ ok(b); }, 'image/jpeg', 0.82);
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); ok(null); };
+    img.src = url;
+  });
+}
+async function addFiles(files){
+  $('entryErr').textContent = '';
+  var form = S.formFiles;
+  S.busy = true;
+  for(var i=0;i<files.length;i++){
+    var f = files[i], blob = null, name = f.name || 'file';
+    if(f.type === 'application/pdf'){
+      if(f.size <= MAX_FILE) blob = f;
+      else { $('entryErr').textContent = t('فایلەکە لە 10MB گەورەترە.'); continue; }
+    } else if(/^image\//.test(f.type)){
+      blob = await shrink(f);
+      name = name.replace(/\.[^.]*$/,'') + '.jpg';
+    }
+    if(!blob){ $('entryErr').textContent = t('تەنها وێنە یان PDF زیاد دەکرێت.'); continue; }
+    form.push({id:uid(), name:name.slice(-120), type:blob.type, size:blob.size, blob:blob});
+  }
+  S.busy = false;
+  renderFormFiles();
+}
+function renderFormFiles(){
+  $('fFiles').innerHTML = S.formFiles.map(function(f){
+    return '<div class="attrow"><button type="button" class="btn sm" data-act="attform" data-fid="' + esc(f.id) + '">📎 ' + esc(f.name) + '</button>' +
+      '<button type="button" class="btn sm" data-act="attdel" data-fid="' + esc(f.id) + '">' + esc(t('سڕینەوە')) + '</button></div>';
+  }).join('');
+}
+var attUrl = null, attFile = null;
+function freeAtt(){
+  if(attUrl) URL.revokeObjectURL(attUrl);
+  attUrl = null; attFile = null;
+  $('attBody').innerHTML = '';
+}
+async function viewAtt(f){
+  var blob = f.blob;
+  try{ if(!blob) blob = await idbGet(f.id); }catch(e){ blob = null; }
+  if(!blob){ toast(t('فایلەکە لەسەر ئەم ئامێرە نەدۆزرایەوە.')); return; }
+  freeAtt();
+  attUrl = URL.createObjectURL(blob);
+  attFile = new File([blob], f.name, {type:f.type});
+  $('attName').textContent = f.name;
+  if(f.type === 'application/pdf'){
+    $('attBody').innerHTML = '<p class="sub">' + esc(t('بۆ بینینی PDF، دایبگرە یان بینێرە بۆ ئەپێکی تر.')) + '</p>';
+  } else {
+    var img = document.createElement('img'); img.src = attUrl; img.alt = f.name;
+    $('attBody').appendChild(img);
+  }
+  $('attDl').href = attUrl; $('attDl').download = f.name;
+  openSheet('sheetAtt', null);
+}
+async function shareAtt(){
+  if(!attFile) return;
+  try{ await navigator.share({files:[attFile]}); }
+  catch(e){ if(!e || e.name !== 'AbortError') toast(t('ناردن لێرە بەردەست نییە. دایبگرە.')); }
+}
+async function doImport(){
+  var d = S.importData;
+  if(!d || S.busy) return;
+  S.busy = true;
+  var types = {};
+  d.entries.forEach(function(e){ e.files.forEach(function(f){ types[f.id] = f.type; }); });
+  try{
+    for(var i=0;i<d.files.length;i++){
+      var f = d.files[i];
+      if(f && types[f.id] && typeof f.data === 'string') await idbPut(f.id, b64Blob(f.data, types[f.id]));
+    }
+  }catch(e){ S.busy = false; toast(t('پاشکۆکە هەڵنەگیرا. لەوانەیە شوێنی ئامێرەکە پڕ بێت.')); return; }
+  S.busy = false;
+  var old = [];
+  if(!S.demo) S.entries.forEach(function(e){ old = old.concat(e.files || []); });
+  S.entries = d.entries;
+  if(d.rates) S.rates = cleanRates(d.rates);
+  S.printed = d.printed || {};
+  S.demo = false; S.importData = null;
+  persist();
+  if(!S.saveErr) dropFiles(old.filter(function(f){ return !types[f.id]; }));
+  renderAll(); closeSheets(); toast(''+t('تۆمارەکان گەڕێندرانەوە')+'');
+}
+
+/* password lock */
+var LS_PW = 'dl_pw', lockMode = '', pendingCode = '', fails = 0, waitUntil = 0, hiddenAt = 0;
+function pwRec(){ try{ var o = JSON.parse(lsGet(LS_PW) || 'null'); return o && o.hash && o.salt ? o : null; }catch(e){ return null; } }
+function rand(n){
+  var a = new Uint8Array(n);
+  if(window.crypto && crypto.getRandomValues) crypto.getRandomValues(a);
+  else for(var i=0;i<n;i++) a[i] = Math.floor(Math.random()*256);
+  return a;
+}
+function hex(a){ return Array.prototype.map.call(a, function(x){ return (x < 16 ? '0' : '') + x.toString(16); }).join(''); }
+async function hashPw(pw, salt, algo){
+  var enc = new TextEncoder();
+  if(algo === 'pbkdf2'){
+    var key = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+    return hex(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2', salt:enc.encode(salt), iterations:150000, hash:'SHA-256'}, key, 256)));
+  }
+  var s = salt + pw, h = 2166136261;
+  for(var r=0;r<2000;r++) for(var i=0;i<s.length;i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
+  return h.toString(16);
+}
+function normDigits(s){
+  return String(s).replace(/[٠-٩]/g, function(d){ return String(d.charCodeAt(0)-1632); })
+    .replace(/[۰-۹]/g, function(d){ return String(d.charCodeAt(0)-1776); });
+}
+function normCode(s){ return normDigits(s).toUpperCase().replace(/[^A-Z0-9]/g,''); }
+function newCode(){
+  var A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  return Array.prototype.map.call(rand(8), function(x){ return A[x % A.length]; }).join('');
+}
+async function makeRec(pw, code){
+  var algo = window.crypto && crypto.subtle ? 'pbkdf2' : 'simple', salt = hex(rand(16));
+  var o = {algo:algo, salt:salt, hash:await hashPw(normDigits(pw), salt, algo)};
+  if(code) o.code = await hashPw(code, salt, algo);
+  return o;
+}
+async function checkPw(pw){ var o = pwRec(); return !!o && (await hashPw(normDigits(pw), o.salt, o.algo)) === o.hash; }
+function storeRec(o){ lsSet(LS_PW, JSON.stringify(o)); return lsGet(LS_PW) === JSON.stringify(o); }
+function showLock(mode){
+  lockMode = mode;
+  $('lock').hidden = false;
+  $('app').inert = true;
+  $('lockForm').reset();
+  $('lockErr').textContent = '';
+  var setting = mode === 'setup' || mode === 'reset';
+  $('lockTitle').textContent = t(mode === 'setup' ? 'پاسوۆردێک دابنێ' : mode === 'reset' ? 'گەڕاندنەوەی پاسوۆرد' : mode === 'code' ? 'کۆدی گەڕاندنەوە' : 'دەفتەری قەرزاران');
+  $('lockInfo').textContent = mode === 'setup' ? t('بۆ پاراستنی تۆمارەکانت، پاسوۆردێک دابنێ (لانیکەم 4 پیت یان ژمارە).')
+    : mode === 'code' ? t('ئەم کۆدە بنووسەوە و لە شوێنێکی پارێزراو هەڵیبگرە. ئەگەر پاسوۆردت لەبیر چوو، تەنها بەمە دەتوانیت بیگەڕێنیتەوە.') : '';
+  $('lockCode').hidden = mode !== 'code';
+  $('lockCode').textContent = mode === 'code' ? pendingCode : '';
+  $('lkCodeF').hidden = mode !== 'reset';
+  $('lkPwF').hidden = mode === 'code';
+  $('lkPw2F').hidden = !setting;
+  $('lkPwLbl').textContent = t(mode === 'reset' ? 'پاسوۆردی نوێ' : 'پاسوۆرد');
+  $('lk-pw').autocomplete = setting ? 'new-password' : 'current-password';
+  $('lockGo').textContent = t(mode === 'unlock' ? 'کردنەوە' : mode === 'code' ? 'نووسیمەوە، بەردەوام بە' : 'هەڵگرتن');
+  $('lockAlt').hidden = mode !== 'unlock' && mode !== 'reset';
+  $('lockAlt').textContent = t(mode === 'reset' ? 'پاشگەزبوونەوە' : 'پاسوۆردم لەبیر چووە');
+  if(mode !== 'code') setTimeout(function(){ $(mode === 'reset' ? 'lk-code' : 'lk-pw').focus(); }, 30);
+}
+function unlock(){ $('lock').hidden = true; $('app').inert = false; $('lockForm').reset(); $('lockCode').textContent = ''; pendingCode = ''; }
+var lockBusy = false;
+async function submitLock(){
+  if(lockBusy) return;
+  lockBusy = true;
+  try{
+    var err = $('lockErr'), pw = $('lk-pw').value;
+    if(lockMode === 'code'){ unlock(); return; }
+    if(Date.now() < waitUntil){ err.textContent = t('چەند چرکەیەک چاوەڕێ بکە و دووبارە هەوڵ بدەوە.'); return; }
+    if(lockMode === 'unlock'){
+      if(await checkPw(pw)){ fails = 0; unlock(); }
+      else { if(++fails >= 5){ waitUntil = Date.now() + 30000; fails = 0; } err.textContent = t('پاسوۆرد هەڵەیە.'); $('lk-pw').value = ''; }
+      return;
+    }
+    if(lockMode === 'reset'){
+      var o = pwRec();
+      if(!o || (await hashPw(normCode($('lk-code').value), o.salt, o.algo)) !== o.code){
+        if(++fails >= 5){ waitUntil = Date.now() + 30000; fails = 0; }
+        err.textContent = t('کۆدی گەڕاندنەوە هەڵەیە.'); return;
+      }
+    }
+    if(pw.length < 4){ err.textContent = t('پاسوۆرد دەبێت لانیکەم 4 پیت یان ژمارە بێت.'); return; }
+    if(pw !== $('lk-pw2').value){ err.textContent = t('دوو پاسوۆردەکە وەک یەک نین.'); return; }
+    var code = newCode();
+    if(!storeRec(await makeRec(pw, code))){ err.textContent = t('هەڵگرتن سەرکەوتوو نەبوو'); return; }
+    fails = 0; pendingCode = code;
+    showLock('code');
+  } finally { lockBusy = false; }
+}
+async function changePw(){
+  var err = $('pwErr'), a = $('pw-new').value, o = pwRec();
+  err.textContent = '';
+  if(Date.now() < waitUntil){ err.textContent = t('چەند چرکەیەک چاوەڕێ بکە و دووبارە هەوڵ بدەوە.'); return; }
+  if(!(await checkPw($('pw-old').value))){ if(++fails >= 5){ waitUntil = Date.now() + 30000; fails = 0; } err.textContent = t('پاسوۆردی ئێستا هەڵەیە.'); return; }
+  if(a.length < 4){ err.textContent = t('پاسوۆرد دەبێت لانیکەم 4 پیت یان ژمارە بێت.'); return; }
+  if(a !== $('pw-new2').value){ err.textContent = t('دوو پاسوۆردەکە وەک یەک نین.'); return; }
+  var n = await makeRec(a);
+  /* the recovery code stays valid: it is hashed with the old salt, so keep that salt */
+  n.salt = o.salt; n.algo = o.algo; n.hash = await hashPw(normDigits(a), o.salt, o.algo); n.code = o.code;
+  if(!storeRec(n)){ err.textContent = t('هەڵگرتن سەرکەوتوو نەبوو'); return; }
+  fails = 0; $('pwForm').reset(); toast(t('پاسوۆرد گۆڕدرا'));
+}
+$('lockForm').addEventListener('submit', function(ev){ ev.preventDefault(); submitLock(); });
+$('lockAlt').addEventListener('click', function(){ showLock(lockMode === 'reset' ? 'unlock' : 'reset'); });
+$('pwForm').addEventListener('submit', function(ev){ ev.preventDefault(); changePw(); });
+$('f-cam').addEventListener('change', function(){ var f = Array.prototype.slice.call(this.files || []); this.value = ''; addFiles(f); });
+$('f-file').addEventListener('change', function(){ var f = Array.prototype.slice.call(this.files || []); this.value = ''; addFiles(f); });
+/* lock again after a minute in the background (long enough to take a photo) */
+document.addEventListener('visibilitychange', function(){
+  if(document.hidden){ hiddenAt = Date.now(); return; }
+  if(hiddenAt && Date.now() - hiddenAt > 60000 && pwRec() && $('lock').hidden) showLock('unlock');
+  hiddenAt = 0;
+});
+
 /* events */
 document.addEventListener('click', function(ev){
   var tt = ev.target.closest ? ev.target.closest('[data-act]') : null;
   if(!tt) return;
   var a = tt.getAttribute('data-act'), id = tt.getAttribute('data-id');
-  if(a === 'backdrop'){ if(ev.target === tt){ if(tt.id === 'sheetBackup') tt.hidden = true; else closeSheets(); } return; }
+  if(a === 'backdrop'){ if(ev.target === tt){ if(tt.id === 'sheetBackup' || tt.id === 'sheetAtt'){ tt.hidden = true; freeAtt(); } else closeSheets(); } return; }
   switch(a){
     case 'add': openEntry(null); break;
     case 'edit': openEntry(id); break;
@@ -1423,8 +1828,9 @@ document.addEventListener('click', function(ev){
     case 'del': S.confirmDel = id; renderAll(); break;
     case 'delno': S.confirmDel = null; renderAll(); break;
     case 'delyes':
+      var gone = findEntry(id);
       S.entries = S.entries.filter(function(x){ return x.id !== id; });
-      S.confirmDel = null; persist(); renderAll(); toast(''+t('تۆمار سڕایەوە')+'');
+      S.confirmDel = null; persist(); if(gone && !S.saveErr) dropFiles(gone.files); renderAll(); toast(''+t('تۆمار سڕایەوە')+'');
       break;
     case 'delpay':
       var en = findEntry(id), pid = tt.getAttribute('data-pid');
@@ -1452,15 +1858,22 @@ document.addEventListener('click', function(ev){
     case 'themereset': THEME = {mode:'auto', accent:'', bg:''}; saveTheme(); applyTheme(); renderSettingsExtra(); break;
     case 'sharebackup': shareBackup(); break;
     case 'pickfile': $('importFile').click(); break;
-    case 'importyes':
-      if(S.importData){
-        S.entries = S.importData.entries;
-        if(S.importData.rates) S.rates = cleanRates(S.importData.rates);
-        S.printed = S.importData.printed || {};
-        S.demo = false; S.importData = null;
-        persist(); renderAll(); closeSheets(); toast(''+t('تۆمارەکان گەڕێندرانەوە')+'');
-      }
+    case 'importyes': doImport(); break;
+    case 'finance': openSheet('sheetFin', null); break;
+    case 'attcam': $('f-cam').click(); break;
+    case 'attpick': $('f-file').click(); break;
+    case 'attdel': S.formFiles = S.formFiles.filter(function(f){ return f.id !== tt.getAttribute('data-fid'); }); renderFormFiles(); break;
+    case 'attform':
+      var ff = S.formFiles.filter(function(f){ return f.id === tt.getAttribute('data-fid'); })[0];
+      if(ff) viewAtt(ff);
       break;
+    case 'attview':
+      var ae = findEntry(id), fm = ae && (ae.files || []).filter(function(f){ return f.id === tt.getAttribute('data-fid'); })[0];
+      if(fm) viewAtt(fm);
+      break;
+    case 'attshare': shareAtt(); break;
+    case 'attclose': $('sheetAtt').hidden = true; freeAtt(); break;
+    case 'locknow': closeSheets(); showLock('unlock'); break;
   }
 });
 $('entryForm').addEventListener('submit', function(ev){ ev.preventDefault(); saveEntry(); });
@@ -1480,7 +1893,8 @@ Array.prototype.forEach.call(document.querySelectorAll('input[name="pr-range"]')
 $('q').addEventListener('input', function(){ S.query = this.value; renderList(); });
 $('importFile').addEventListener('change', function(){ if(this.files && this.files[0]) readImport(this.files[0]); this.value = ''; });
 document.addEventListener('keydown', function(ev){
-  if(ev.key === 'Escape'){
+  if(ev.key === 'Escape' && $('lock').hidden){
+    if(!$('sheetAtt').hidden){ $('sheetAtt').hidden = true; freeAtt(); return; }
     if(anyTopOpen() || !$('sheetPerson').hidden) closeSheets();
   }
 });
@@ -1520,6 +1934,7 @@ function init(){
   S.store = 'local';
   renderAll();
   loadLocal();
+  showLock(pwRec() ? 'unlock' : 'setup');
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   try{
     if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function(){});
