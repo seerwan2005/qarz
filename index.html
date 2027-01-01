@@ -1309,12 +1309,22 @@ function buildReport(o){
   return h;
 }
 var printOld = null;
+function pdfName(person){
+  var d = today().replace(/-/g,''), scope = person ? String(person).replace(/[\\\/:*?"<>|().]/g,'').trim().replace(/\s+/g,'_').slice(0,40) : 'ALL';
+  if(!scope) scope = 'ALL';
+  var key = d + '-' + scope, cnt = {};
+  try{ cnt = JSON.parse(lsGet('dl_pdfver') || '{}'); }catch(e){ cnt = {}; }
+  var fresh = {}; Object.keys(cnt).forEach(function(k){ if(k.indexOf(d + '-') === 0) fresh[k] = cnt[k]; });
+  fresh[key] = (fresh[key] || 0) + 1;
+  lsSet('dl_pdfver', JSON.stringify(fresh));
+  return 'QARZAKAN_' + key + '_V(' + fresh[key] + ')';
+}
 async function makePDF(o){
   var root = $('printRoot');
   root.innerHTML = buildReport(o);
   root.style.direction = LANGS[LANG].dir; root.setAttribute('dir', LANGS[LANG].dir);
   printOld = document.title;
-  document.title = o.person ? 'account-' + String(o.person).replace(/[\\\/:*?"<>|]/g,'').trim().slice(0,40) + '-' + today() : 'debt-ledger-' + today();
+  document.title = pdfName(o.person);
   try{ if(document.fonts && document.fonts.ready) await document.fonts.ready; }catch(e){}
   markPrinted(o);
   toast(t('toast_pdf'));
